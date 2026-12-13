@@ -3,6 +3,8 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -92,5 +94,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 return response()->json($response, $statusCode);
             }
+        });
+
+        // Page de connexion restée ouverte au-delà de la durée de session : on
+        // réaffiche le formulaire avec un jeton neuf plutôt qu'une page 419.
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson() || ! $request->is('login', 'logout')) {
+                return null;
+            }
+
+            return redirect()->to('/login')
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors(['session' => 'Votre session a expiré. Veuillez vous reconnecter.']);
         });
     })->create();

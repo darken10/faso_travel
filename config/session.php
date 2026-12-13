@@ -167,9 +167,14 @@ return [
     | to the server if the browser has a HTTPS connection. This will keep
     | the cookie from being sent to you when it can't be done securely.
     |
+    | Par défaut, la valeur suit le schéma d'APP_URL. Ne jamais la laisser à
+    | null : Laravel déciderait requête par requête, et une seule visite en
+    | https poserait un cookie « Secure » que le navigateur refuse ensuite
+    | d'envoyer ou d'écraser en http — d'où une erreur 419 à chaque connexion.
+    |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE') ?? str_starts_with((string) env('APP_URL'), 'https://'),
 
     /*
     |--------------------------------------------------------------------------

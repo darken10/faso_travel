@@ -91,6 +91,7 @@ DB_PASSWORD=********
 # --- Sessions / cache / file d'attente ---
 SESSION_DRIVER=database
 SESSION_DOMAIN=.liptra.net      # point initial = partagé entre sous-domaines
+SESSION_SECURE_COOKIE=true      # impose https : activer « Forcer HTTPS » sur chaque sous-domaine (cPanel → Domaines), sinon 419 en http
 CACHE_STORE=database
 QUEUE_CONNECTION=database        # ⚠️ nécessite le worker cron (§7)
 
