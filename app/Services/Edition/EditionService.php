@@ -20,6 +20,9 @@ use App\Services\Report\ReportService;
 use App\Services\Ticket\QrCodeService;
 use App\Support\Espaces;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Dompdf\Canvas;
+use Dompdf\FontMetrics;
+use Dompdf\Frame;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -267,6 +270,21 @@ class EditionService
                 'qr' => $this->qr->dataUri($this->adresseVerification($jeton)),
             ],
         ])->setPaper('a4', $modele->orientation());
+
+        // Le titre d'une liste est répété en haut de chaque page : à partir de la deuxième, c'est une suite.
+        $titresVus = [];
+        $pdf->getDomPDF()->setCallbacks([['event' => 'end_frame', 'f' => function (Frame $cadre, Canvas $canevas, FontMetrics $polices) use (&$titresVus): void {
+            $noeud = $cadre->get_node();
+            if (! $noeud instanceof \DOMElement || $noeud->getAttribute('class') !== 'rappel') {
+                return;
+            }
+            $titre = $noeud->textContent;
+            if (isset($titresVus[$titre])) {
+                $boite = $cadre->get_border_box();
+                $canevas->text($boite['x'] + $boite['w'] - 24, $boite['y'], 'Suite', $polices->getFont('Helvetica'), 9, [0.39, 0.45, 0.55]);
+            }
+            $titresVus[$titre] = true;
+        }]]);
 
         // Le nombre total de pages n'est connu qu'une fois le document composé.
         $pdf->render();

@@ -20,5 +20,5 @@
         <td><div class="role">La comptabilité</div>{{ $bordereau->comptable?->name }}<br>{{ $bordereau->accounted_at?->format('d/m/Y à H:i') }}</td>
     </tr></table>
 
-    @include('exports.partials.ventes')
+    @include('exports.partials.ventes', ['origine' => 'bordereau '.$bordereau->numero.', '.$bordereau->emetteur?->name])
 @endsection

@@ -61,6 +61,10 @@ enum CompagnieSettingKey: string
     case MENTIONS_LEGALES_TICKET   = 'mentions_legales_ticket';
 
     // ── Colis ───────────────────────────────────────────────────────────────
+    case COLIS_SEUIL_VALEUR        = 'colis_seuil_valeur';
+    case COLIS_POURCENTAGE_VALEUR  = 'colis_pourcentage_valeur';
+    case COLIS_PRIX_LIBRE          = 'colis_prix_libre';
+    case COLIS_PIECE_EXPEDITEUR    = 'colis_piece_expediteur';
     case COLIS_PIECE_OBLIGATOIRE   = 'colis_piece_obligatoire';
     case COLIS_PHOTO_PIECE         = 'colis_photo_piece';
 
@@ -336,6 +340,28 @@ enum CompagnieSettingKey: string
             ),
 
             // ── Colis ────────────────────────────────────────────────────────
+            self::COLIS_SEUIL_VALEUR => $this->make(
+                CompagnieSettingType::Integer, CompagnieSettingGroup::Colis,
+                'Prix au pourcentage à partir de', 0,
+                help: 'Quand la valeur déclarée dépasse ce montant, le prix devient un pourcentage de cette valeur. 0 : jamais.',
+                rules: ['min:0', 'max:100000000'], suffix: 'F CFA',
+            ),
+            self::COLIS_POURCENTAGE_VALEUR => $this->make(
+                CompagnieSettingType::Float, CompagnieSettingGroup::Colis,
+                'Pourcentage de la valeur', 10,
+                help: 'Appliqué au-delà du montant ci-dessus. Le prix ne descend jamais sous le tarif de la catégorie.',
+                rules: ['min:0.1', 'max:100'], suffix: '%',
+            ),
+            self::COLIS_PRIX_LIBRE => $this->make(
+                CompagnieSettingType::Boolean, CompagnieSettingGroup::Colis,
+                'Le guichetier peut changer le prix', false,
+                help: 'Désactivé, le prix vient toujours des tarifs. Activé, la différence avec le tarif reste inscrite sur le colis.',
+            ),
+            self::COLIS_PIECE_EXPEDITEUR => $this->make(
+                CompagnieSettingType::Boolean, CompagnieSettingGroup::Colis,
+                'Pièce d\'identité obligatoire au dépôt', false,
+                help: 'Le numéro de la pièce de l\'expéditeur devient obligatoire pour enregistrer un colis.',
+            ),
             self::COLIS_PIECE_OBLIGATOIRE => $this->make(
                 CompagnieSettingType::Boolean, CompagnieSettingGroup::Colis,
                 'Pièce d\'identité obligatoire au retrait', false,

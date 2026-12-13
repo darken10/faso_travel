@@ -43,7 +43,7 @@
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-end gap-2">
                                 @foreach($this->actionsPossibles($bordereau) as $action => $libelle)
-                                    <button wire:click="ouvrirAction('{{ $action }}', {{ $bordereau->id }})" class="px-2.5 py-1 text-xs font-semibold rounded-lg whitespace-nowrap {{ $action === 'rejet' ? 'text-red-700 border border-red-200 hover:bg-red-50' : 'text-white bg-blue-600 hover:bg-blue-700' }}">{{ $libelle }}</button>
+                                    <button wire:click="ouvrirAction('{{ $action }}', {{ $bordereau->id }})" class="px-2.5 py-1 text-xs font-semibold rounded-lg whitespace-nowrap {{ match(true) { $action === 'rejet' => 'text-red-700 border border-red-200 hover:bg-red-50', $libelle === 'Corriger le compte' => 'text-gray-700 border border-gray-200 hover:bg-gray-50', default => 'text-white bg-blue-600 hover:bg-blue-700' } }}">{{ $libelle }}</button>
                                 @endforeach
                                 @if(auth()->user()->peutOuObserve('caisse.bordereau.export', $bordereau))
                                     <x-edition.actions type="bordereau" :parametres="['id' => $bordereau->id]" compact />

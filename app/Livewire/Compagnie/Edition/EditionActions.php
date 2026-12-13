@@ -7,6 +7,7 @@ use App\Enums\TypeEdition;
 use App\Exceptions\EditionException;
 use App\Models\Edition\Edition;
 use App\Models\Edition\Exemplaire;
+use App\Models\User;
 use App\Services\Edition\EditionService;
 use App\Traits\AutoriseLesActions;
 use Illuminate\Support\Facades\URL;
@@ -90,7 +91,7 @@ class EditionActions extends Component
     {
         $this->fermer();
         [, $modele] = $this->charger($type, $parametres);
-        $this->destinataireId = $modele->destinataires()->first()?->id;
+        $this->destinataireId = $modele->destinataires()->first(fn (User $u): bool => $u->id !== auth()->id())?->id ?? auth()->id();
         $this->fenetre = 'envoi';
     }
 

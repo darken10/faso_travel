@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Admin\TicketController;
 use App\Http\Controllers\Api\Admin\SyncController;
 use App\Http\Controllers\Api\Admin\AgentAuthController;
 use App\Http\Controllers\Api\Admin\ColisController;
+use App\Http\Middleware\BilletsInterditsAuxAgentsColis;
 
 
 // ─── Agent login (pas de sanctum) ─────────────────────────────────────────────
@@ -26,7 +27,7 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
     });
 
     // ─── Tickets ──────────────────────────────────────────────────────────────
-    Route::prefix('/tickets')->name('tickets.')->group(function () {
+    Route::prefix('/tickets')->name('tickets.')->middleware(BilletsInterditsAuxAgentsColis::class)->group(function () {
         Route::get('/verify/{ticketCode}', [TicketController::class, 'verifyByQrCode'])->name('verify-qr');
         // Le code SMS ne fait que 6 chiffres : sans limite de debit, il est
         // devinable par force brute. Aucun throttle global ne s'applique a
@@ -46,14 +47,23 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
     });
 
     // ─── Colis ────────────────────────────────────────────────────────────────
-    Route::prefix('/parcels')->name('parcels.')->middleware('throttle:60,1')->controller(ColisController::class)->group(function () {
+    // Le scan s'enchaîne vite au déchargement d'un camion : la limite laisse de la marge.
+    Route::prefix('/parcels')->name('parcels.')->middleware('throttle:180,1')->controller(ColisController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/summary', 'summary')->name('summary');
+        Route::get('/destinations', 'destinations')->name('destinations');
+        Route::get('/vehicles', 'vehicles')->name('vehicles');
+        Route::post('/receive', 'receive')->name('receive');
+        Route::prefix('/shipments')->name('shipments.')->whereNumber('envoi')->group(function () {
+            Route::get('/', 'shipments')->name('index');
+            Route::post('/', 'openShipment')->name('open');
+            Route::get('/{envoi}', 'showShipment')->name('show');
+            Route::post('/{envoi}/load', 'loadParcel')->name('load');
+            Route::post('/{envoi}/unload', 'unloadParcel')->name('unload');
+            Route::post('/{envoi}/depart', 'depart')->name('depart');
+            Route::post('/{envoi}/finish', 'finish')->name('finish');
+        });
         Route::get('/{code}', 'show')->name('show');
-        Route::post('/{code}/load', 'load')->name('load');
-        Route::post('/{code}/receive', 'receive')->name('receive');
-        Route::post('/{code}/deliver', 'deliver')->name('deliver');
-        Route::post('/{code}/identity-photos', 'identityPhotos')->name('identity-photos');
     });
 
     // ─── Sync ─────────────────────────────────────────────────────────────────

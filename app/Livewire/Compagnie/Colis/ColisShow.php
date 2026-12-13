@@ -2,17 +2,13 @@
 
 namespace App\Livewire\Compagnie\Colis;
 
-use App\Enums\StatutColis;
-use App\Enums\StatutVoyageInstance;
 use App\Exceptions\ColisException;
 use App\Models\Colis\Colis;
-use App\Models\Voyage\VoyageInstance;
 use App\Services\Colis\ColisMessageService;
 use App\Services\Colis\ColisPieceService;
 use App\Services\Colis\ColisService;
 use App\Traits\AutoriseLesActions;
 use Closure;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -32,8 +28,6 @@ class ColisShow extends Component
 
     #[Locked]
     public int $colisId;
-
-    public string $voyage_instance_id = '';
 
     public string $retire_par = '';
 
@@ -59,19 +53,8 @@ class ColisShow extends Component
         $this->colisId = $this->trouver((int) $colis)->id;
         $this->autoriser('colis.envoi.view', $this->trouver($this->colisId));
         $this->retire_par = $this->trouver($this->colisId)->destinataire_nom;
-    }
-
-    public function embarquer(ColisService $service): void
-    {
-        $this->validate(['voyage_instance_id' => 'required|string'], ['required' => 'Choisissez un départ.']);
-        $instance = VoyageInstance::ofCompagnie((int) Auth::user()->compagnie_id)->findOrFail($this->voyage_instance_id);
-
-        $this->agir('colis.envoi.load', fn (Colis $c) => $service->embarquer($c, $instance, Auth::user()), 'Colis chargé dans le car.');
-    }
-
-    public function receptionner(ColisService $service): void
-    {
-        $this->agir('colis.envoi.load', fn (Colis $c) => $service->receptionner($c, Auth::user()), 'Arrivée du colis enregistrée.');
+        // Le client a déjà donné son code à l'écran « Colis à retirer ».
+        $this->code_retrait = (string) session('code_retrait', '');
     }
 
     public function remettre(ColisService $service, ColisPieceService $pieces): void
@@ -143,7 +126,7 @@ class ColisShow extends Component
     public function renvoyerMessages(ColisMessageService $messages): void
     {
         $colis = $this->trouver($this->colisId);
-        $this->autoriser('colis.envoi.load', $colis);
+        $this->autoriser('colis.envoi.notify', $colis);
         $envoyes = $messages->relancer($colis);
 
         $this->dispatch('toast', type: $envoyes ? 'success' : 'error',
@@ -164,7 +147,7 @@ class ColisShow extends Component
             return false;
         }
 
-        $this->reset(['voyage_instance_id', 'code_retrait', 'sansCode']);
+        $this->reset(['code_retrait', 'sansCode']);
         $this->dispatch('toast', type: 'success', message: $succes);
 
         return true;
@@ -175,35 +158,16 @@ class ColisShow extends Component
         return Colis::ofCompagnie((int) Auth::user()->compagnie_id)->findOrFail($id);
     }
 
-    /** @return Collection<int, VoyageInstance> */
-    private function departsPossibles(Colis $colis): Collection
-    {
-        if (! in_array($colis->statut, [StatutColis::Enregistre, StatutColis::Embarque], true)) {
-            return collect();
-        }
-
-        return VoyageInstance::query()
-            ->whereHas('voyage', fn ($q) => $q->withoutGlobalScopes()->where('compagnie_id', $colis->compagnie_id)
-                ->whereHas('trajet', fn ($q) => $q->where('depart_id', $colis->gareDepart?->ville_id)->where('arriver_id', $colis->gareArrivee?->ville_id)))
-            ->whereBetween('date', [today()->subDay()->toDateString(), today()->addDays(3)->toDateString()])
-            ->whereNotIn('statut', [StatutVoyageInstance::ANNULE, StatutVoyageInstance::INACTIF])
-            ->with('care')
-            ->orderBy('date')->orderBy('heure')
-            ->get()
-            ->reject(fn (VoyageInstance $i): bool => $i->id === $colis->voyage_instance_id || $i->getHeureDepart()->lt(now()->subDay()))
-            ->values();
-    }
-
     public function render()
     {
-        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance.care', 'user', 'evenements.user', 'messages', 'piece']);
+        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'gareActuelle', 'envoi.voyageInstance.care', 'tarif', 'user', 'evenements.user', 'evenements.gare', 'messages', 'piece']);
         $pieces = app(ColisPieceService::class);
 
         return view('livewire.compagnie.colis.colis-show', [
             'colis' => $colis,
-            'departs' => $this->departsPossibles($colis),
             'pieceObligatoire' => $pieces->obligatoire((int) $colis->compagnie_id),
             'photoActive' => $pieces->photoActive((int) $colis->compagnie_id),
+            'peutImprimer' => Auth::user()->hasPermission('colis.envoi.register', $colis),
             'peutRemettre' => Auth::user()->hasPermission('colis.envoi.deliver', $colis),
         ]);
     }

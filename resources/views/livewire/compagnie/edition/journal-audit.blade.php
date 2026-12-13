@@ -28,7 +28,7 @@
                     <tr wire:key="trace-{{ $trace->id }}">
                         <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $trace->created_at->format('d/m/Y à H:i:s') }}</td>
                         <td class="px-4 py-3 text-gray-800">{{ ActionsAudit::phrase($trace) }}</td>
-                        <td class="px-4 py-3 text-gray-700">{{ trim(($apres['document'] ?? '').' '.($apres['reference'] ?? $apres['numero'] ?? '')) ?: ($trace->auditable_id ? class_basename($trace->auditable_type).' '.$trace->auditable_id : '') }}</td>
+                        <td class="px-4 py-3 text-gray-700">{{ trim(($apres['document'] ?? '').' '.($apres['reference'] ?? $apres['numero'] ?? $trace->auditable?->getAttribute('numero') ?? '')) ?: ($trace->auditable_id ? class_basename($trace->auditable_type).' '.$trace->auditable_id : '') }}</td>
                         <td class="px-4 py-3 text-gray-700">{{ ActionsAudit::detail($trace) }}@if($trace->motif) <span class="text-gray-600">« {{ $trace->motif }} »</span>@endif</td>
                         <td class="px-4 py-3 text-gray-500">{{ $trace->ip }}</td>
                     </tr>

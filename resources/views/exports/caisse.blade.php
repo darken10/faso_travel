@@ -28,5 +28,5 @@
         <td style="width: 50%;"><div class="role">Le responsable</div></td>
     </tr></table>
 
-    @include('exports.partials.ventes')
+    @include('exports.partials.ventes', ['origine' => 'caisse de '.$caisse->user?->name.' du '.$caisse->opened_at?->format('d/m/Y')])
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Rbac;
 
 use App\Models\Colis\Colis;
+use App\Models\Colis\ColisEnvoi;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Compagnie\Gare;
 use App\Models\Ticket\Ticket;
@@ -114,8 +115,12 @@ class PorteeVerifier
             return $sujet->gareIds();
         }
 
-        // Le colis relève des deux gares : l'une le charge, l'autre le remet.
+        // Le colis relève de ses deux gares, et de celle où il attend s'il s'est égaré.
         if ($sujet instanceof Colis) {
+            return array_values(array_unique(array_map('intval', array_filter([$sujet->gare_depart_id, $sujet->gare_arrivee_id, $sujet->gare_actuelle_id]))));
+        }
+
+        if ($sujet instanceof ColisEnvoi) {
             return [(int) $sujet->gare_depart_id, (int) $sujet->gare_arrivee_id];
         }
 

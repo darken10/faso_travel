@@ -37,7 +37,7 @@ class JournalAudit extends Component
         $jour = strtotime($this->jour) ? $this->jour : null;
 
         return view('livewire.compagnie.edition.journal-audit', [
-            'traces' => AuditLog::ofCompagnie($compagnieId)->with('user')
+            'traces' => AuditLog::ofCompagnie($compagnieId)->with(['user', 'auditable'])
                 ->when($this->famille !== '' && isset(self::FILTRES[$this->famille]), fn ($q) => $q->where('action', 'like', $this->famille.'%'))
                 ->when($this->personne !== '', fn ($q) => $q->where('user_id', (int) $this->personne))
                 ->when($jour, fn ($q) => $q->whereDate('created_at', $jour))

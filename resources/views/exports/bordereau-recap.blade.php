@@ -56,9 +56,10 @@
 
     @foreach($recap->lignes as $ligne)
         <div class="suite">
-            <h2 style="font-size: 15px; margin-top: 0;">Bordereau {{ $ligne->bordereau->numero }}, pièce jointe {{ $loop->iteration }} sur {{ $loop->count }}</h2>
+            @include('exports.partials.entete', ['titre' => 'Pièce jointe '.$loop->iteration.' sur '.$loop->count])
+            <h2 style="font-size: 15px; margin-top: 0;">Bordereau {{ $ligne->bordereau->numero }}</h2>
             @include('exports.partials.bordereau-corps', ['bordereau' => $ligne->bordereau, 'ventes' => $ventes[$ligne->bordereau_id]])
-            @include('exports.partials.ventes', ['ventes' => $ventes[$ligne->bordereau_id]])
         </div>
+        @include('exports.partials.ventes', ['ventes' => $ventes[$ligne->bordereau_id], 'origine' => 'bordereau '.$ligne->bordereau->numero.', '.$ligne->bordereau->emetteur?->name])
     @endforeach
 @endsection

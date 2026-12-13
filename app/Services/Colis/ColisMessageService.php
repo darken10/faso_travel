@@ -15,12 +15,14 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Annonce l'arrivée d'un colis par SMS et WhatsApp, à l'expéditeur et au destinataire,
- * qu'ils aient ou non l'application.
+ * SMS et WhatsApp aux clients, qu'ils aient ou non l'application.
  *
- * Les messages sont d'abord écrits en base, puis envoyés après la réponse à l'agent : un
- * service lent ne doit pas bloquer le déchargement du car. La commande
- * `colis:envoyer-messages` reprend ceux que Nexora n'a pas pris et relève l'état des autres.
+ * L'arrivée s'annonce quand le guichet le demande, en une fois pour tous les colis pointés.
+ * Le retrait s'annonce tout seul à l'expéditeur.
+ *
+ * Les messages sont d'abord écrits en base, puis envoyés après la réponse à l'agent. La
+ * commande `colis:envoyer-messages` reprend ceux que Nexora n'a pas pris et relève l'état
+ * des autres.
  */
 class ColisMessageService
 {
@@ -34,34 +36,83 @@ class ColisMessageService
         private readonly CompagnieSettingService $reglages,
     ) {}
 
-    public function annoncerArrivee(Colis $colis): void
+    /**
+     * Annonce l'arrivée de plusieurs colis. Un message déjà préparé ne l'est pas deux fois.
+     *
+     * @param  iterable<Colis>  $colis
+     * @param  list<string>  $roles  'destinataire', 'expediteur'
+     * @return int Nombre de messages préparés.
+     */
+    public function annoncerArrivee(iterable $colis, array $roles = ['destinataire']): int
+    {
+        $prepares = 0;
+        $ids = [];
+
+        foreach ($colis as $c) {
+            if ($c->statut === StatutColis::Arrive) {
+                $prepares += $this->preparer($c, ColisMessage::ARRIVEE, $roles);
+                $ids[] = $c->id;
+            }
+        }
+        if ($prepares > 0) {
+            dispatch(fn () => app(self::class)->envoyerEnAttente($ids))->afterResponse();
+        }
+
+        return $prepares;
+    }
+
+    /** Prévient l'expéditeur que son colis a été retiré. */
+    public function annoncerRetrait(Colis $colis): void
     {
         try {
-            foreach ($this->canaux($colis) as $canal) {
-                foreach ($this->personnes($colis) as $role => $telephone) {
-                    ColisMessage::firstOrCreate(
-                        ['colis_id' => $colis->id, 'role' => $role, 'canal' => $canal],
-                        ['telephone' => $telephone, 'statut' => 'en_attente'],
-                    );
-                }
+            if ($this->preparer($colis, ColisMessage::RETRAIT, ['expediteur']) > 0) {
+                $id = $colis->id;
+                dispatch(fn () => app(self::class)->envoyerEnAttente([$id]))->afterResponse();
             }
-
-            $id = $colis->id;
-            dispatch(fn () => app(self::class)->envoyerEnAttente($id))->afterResponse();
         } catch (Throwable $e) {
-            // L'arrivée est déjà enregistrée : elle ne doit pas échouer pour un message.
-            Log::warning("[colis {$colis->id}] messages d'arrivée : {$e->getMessage()}");
+            // Le colis est déjà dans les mains du client : la remise ne doit pas échouer pour un message.
+            Log::warning("[colis {$colis->id}] message de retrait : {$e->getMessage()}");
         }
     }
 
-    /** Envoie ce qui reste à envoyer. Un colis déjà remis n'intéresse plus personne. */
-    public function envoyerEnAttente(?int $colisId = null): int
+    /** La compagnie peut-elle envoyer des messages ? */
+    public function actif(int $compagnieId): bool
+    {
+        return $this->canaux($compagnieId) !== [];
+    }
+
+    /** @param list<string> $roles */
+    private function preparer(Colis $colis, string $evenement, array $roles): int
+    {
+        $prepares = 0;
+
+        foreach ($this->canaux((int) $colis->compagnie_id) as $canal) {
+            foreach (array_intersect_key($this->personnes($colis), array_flip($roles)) as $role => $telephone) {
+                $prepares += (int) ColisMessage::firstOrCreate(
+                    ['colis_id' => $colis->id, 'evenement' => $evenement, 'role' => $role, 'canal' => $canal],
+                    ['telephone' => $telephone, 'statut' => 'en_attente'],
+                )->wasRecentlyCreated;
+            }
+        }
+
+        return $prepares;
+    }
+
+    /**
+     * Envoie ce qui reste à envoyer. Un message que la situation a dépassé ne part plus.
+     *
+     * @param  list<int>|null  $colisIds
+     */
+    public function envoyerEnAttente(?array $colisIds = null): int
     {
         $messages = ColisMessage::query()
-            ->when($colisId, fn (Builder $q) => $q->where('colis_id', $colisId))
+            ->when($colisIds !== null, fn (Builder $q) => $q->whereIn('colis_id', $colisIds))
             ->whereIn('statut', ['en_attente', 'echec'])
             ->where('tentatives', '<', self::TENTATIVES_MAX)
-            ->whereHas('colis', fn (Builder $q) => $q->where('statut', StatutColis::Arrive))
+            ->where(fn (Builder $q) => $q
+                ->where(fn (Builder $q) => $q->where('evenement', ColisMessage::ARRIVEE)
+                    ->whereHas('colis', fn (Builder $q) => $q->where('statut', StatutColis::Arrive)))
+                ->orWhere('evenement', ColisMessage::RETRAIT))
             ->with(['colis.gareArrivee', 'colis.compagnie'])
             ->limit(200)->get();
 
@@ -75,7 +126,7 @@ class ColisMessageService
         $colis->messages()->whereIn('statut', ['echec', 'en_attente', 'en_cours'])
             ->increment('relances', 1, ['statut' => 'en_attente', 'tentatives' => 0, 'erreur' => null]);
 
-        return $this->envoyerEnAttente($colis->id);
+        return $this->envoyerEnAttente([$colis->id]);
     }
 
     private function envoyer(ColisMessage $message): bool
@@ -89,18 +140,18 @@ class ColisMessageService
         }
 
         $colis = $message->colis;
-        $modele = $message->canal === 'whatsapp' ? config('services.nexora.modeles.colis_arrive_'.$message->role) : null;
+        $modele = $message->canal === 'whatsapp' ? config('services.nexora.modeles.'.($message->evenement === ColisMessage::RETRAIT ? 'colis_retire' : 'colis_arrive').'_'.$message->role) : null;
 
         try {
             $id = $this->nexora->envoyer(
                 strtoupper($message->canal),
                 $message->telephone,
-                $message->canal === 'sms' ? $this->texteSms($colis, $message->role) : $this->texte($colis, $message->role),
+                $message->canal === 'sms' ? $this->texteSms($colis, $message) : $this->texte($colis, $message),
                 // Même clé à chaque essai automatique : si Nexora avait reçu le message malgré une
                 // coupure, il ne part pas deux fois. Une relance voulue par l'agent change la clé.
                 "colis-message-{$message->id}-{$message->relances}",
                 $modele,
-                $modele ? $this->variables($colis, $message->role) : [],
+                $modele ? $this->variables($colis, $message) : [],
             );
             ColisMessage::whereKey($message->id)->update(['statut' => 'soumis', 'nexora_id' => $id, 'erreur' => null, 'envoye_at' => now()]);
 
@@ -159,15 +210,15 @@ class ColisMessageService
     }
 
     /** @return list<string> */
-    private function canaux(Colis $colis): array
+    private function canaux(int $compagnieId): array
     {
         if (! $this->nexora->configure()) {
             return [];
         }
 
         return array_keys(array_filter([
-            'sms' => $this->reglages->get($colis->compagnie_id, CompagnieSettingKey::NOTIF_SMS_ACTIVE),
-            'whatsapp' => $this->reglages->get($colis->compagnie_id, CompagnieSettingKey::NOTIF_WHATSAPP_ACTIVE),
+            'sms' => $this->reglages->get($compagnieId, CompagnieSettingKey::NOTIF_SMS_ACTIVE),
+            'whatsapp' => $this->reglages->get($compagnieId, CompagnieSettingKey::NOTIF_WHATSAPP_ACTIVE),
         ]));
     }
 
@@ -180,32 +231,39 @@ class ColisMessageService
         return array_unique($personnes);
     }
 
-    private function texte(Colis $colis, string $role): string
+    private function texte(Colis $colis, ColisMessage $message): string
     {
+        $debut = "{$colis->compagnie?->name} : votre colis {$colis->codeLisible()}";
         $gare = $colis->gareArrivee?->name;
 
-        return $role === 'destinataire'
-            ? "{$colis->compagnie?->name} : votre colis {$colis->codeLisible()} est arrivé à {$gare}. Code de retrait : {$colis->code_retrait}. Ne le donnez qu'au guichet."
-            : "{$colis->compagnie?->name} : votre colis {$colis->codeLisible()} est arrivé à {$gare}. {$colis->destinataire_nom} peut le retirer.";
+        return match (true) {
+            $message->evenement === ColisMessage::RETRAIT => "{$debut} a été retiré à {$gare} par {$colis->retire_par}, le {$colis->updated_at->format('d/m à H:i')}.",
+            $message->role === 'destinataire' => "{$debut} est arrivé à {$gare}. Code de retrait : {$colis->code_retrait}. Ne le donnez qu'au guichet.",
+            default => "{$debut} est arrivé à {$gare}. {$colis->destinataire_nom} peut le retirer.",
+        };
     }
 
     /** Sans accents : un seul caractère accentué rare fait passer un SMS de 160 à 70 signes, donc le double du prix. */
-    private function texteSms(Colis $colis, string $role): string
+    private function texteSms(Colis $colis, ColisMessage $message): string
     {
         $signature = trim((string) $this->reglages->get($colis->compagnie_id, CompagnieSettingKey::SIGNATURE_SMS));
 
-        return Str::ascii(trim($this->texte($colis, $role).' '.$signature));
+        return Str::ascii(trim($this->texte($colis, $message).' '.$signature));
     }
 
     /** @return array<string, string> */
-    private function variables(Colis $colis, string $role): array
+    private function variables(Colis $colis, ColisMessage $message): array
     {
         return [
-            'nom' => $role === 'destinataire' ? $colis->destinataire_nom : $colis->expediteur_nom,
+            'nom' => $message->role === 'destinataire' ? $colis->destinataire_nom : $colis->expediteur_nom,
             'compagnie' => (string) $colis->compagnie?->name,
             'colis' => $colis->codeLisible(),
             'gare' => (string) $colis->gareArrivee?->name,
-            ...($role === 'destinataire' ? ['code_retrait' => $colis->code_retrait] : ['destinataire' => $colis->destinataire_nom]),
+            ...match (true) {
+                $message->evenement === ColisMessage::RETRAIT => ['retire_par' => (string) $colis->retire_par],
+                $message->role === 'destinataire' => ['code_retrait' => $colis->code_retrait],
+                default => ['destinataire' => $colis->destinataire_nom],
+            },
         ];
     }
 }

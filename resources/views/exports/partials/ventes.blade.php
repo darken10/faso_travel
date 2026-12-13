@@ -1,7 +1,13 @@
 @php use App\Support\Montant; @endphp
-<h2>Détail des ventes en espèces ({{ $ventes->count() }})</h2>
+{{-- Toujours sur sa propre page : la première se signe et se cachette. Si la liste déborde,
+     le rappel se répète avec les colonnes et EditionService y ajoute « suite ». --}}
+<div class="suite"></div>
+@include('exports.partials.entete', ['titre' => 'Détail des ventes'])
 <table class="liste">
-    <thead><tr><th>Date</th><th>Nature</th><th>N°</th><th>Client</th><th>Détail</th><th class="droite">Montant</th></tr></thead>
+    <thead>
+        <tr><th class="rappel" colspan="6">Ventes en espèces ({{ $ventes->count() }}), {{ $origine }}</th></tr>
+        <tr><th>Date</th><th>Nature</th><th>N°</th><th>Client</th><th>Détail</th><th class="droite">Montant</th></tr>
+    </thead>
     <tbody>
         @forelse($ventes as $v)
             <tr>

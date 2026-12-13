@@ -3,6 +3,7 @@
 namespace App\Models\Colis;
 
 use App\Enums\StatutColis;
+use App\Models\Compagnie\Gare;
 use App\Models\User;
 use App\Models\Voyage\VoyageInstance;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ class ColisEvenement extends Model
 
     protected $table = 'colis_evenements';
 
-    protected $fillable = ['colis_id', 'statut', 'user_id', 'voyage_instance_id', 'note'];
+    protected $fillable = ['colis_id', 'statut', 'user_id', 'gare_id', 'voyage_instance_id', 'note'];
 
     protected function casts(): array
     {
@@ -24,6 +25,11 @@ class ColisEvenement extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function gare(): BelongsTo
+    {
+        return $this->belongsTo(Gare::class)->withoutGlobalScopes();
     }
 
     public function voyageInstance(): BelongsTo

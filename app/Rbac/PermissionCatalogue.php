@@ -153,7 +153,9 @@ class PermissionCatalogue
             // ── colis ─────────────────────────────────────────────────────────
             ['name' => 'colis.envoi.view', 'domaine' => 'colis', 'label' => 'Consulter les colis', 'scope' => 'compagnie'],
             ['name' => 'colis.envoi.register', 'domaine' => 'colis', 'label' => 'Enregistrer et encaisser un colis', 'scope' => 'compagnie'],
-            ['name' => 'colis.envoi.load', 'domaine' => 'colis', 'label' => 'Charger et réceptionner un colis', 'scope' => 'compagnie'],
+            ['name' => 'colis.envoi.load', 'domaine' => 'colis', 'label' => 'Scanner les colis au départ et à l\'arrivée', 'scope' => 'compagnie'],
+            ['name' => 'colis.envoi.notify', 'domaine' => 'colis', 'label' => 'Prévenir les clients de l\'arrivée des colis', 'scope' => 'compagnie'],
+            ['name' => 'colis.tarif.manage', 'domaine' => 'colis', 'label' => 'Fixer les tarifs des colis', 'scope' => 'compagnie'],
             ['name' => 'colis.envoi.deliver', 'domaine' => 'colis', 'label' => 'Remettre un colis au destinataire', 'scope' => 'compagnie'],
             ['name' => 'colis.envoi.cancel', 'domaine' => 'colis', 'label' => 'Annuler l\'envoi d\'un colis', 'scope' => 'compagnie', 'is_sensitive' => true],
 

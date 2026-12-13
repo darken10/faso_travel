@@ -42,7 +42,7 @@ enum CompagnieSettingGroup: string
             self::Annulation   => 'Conditions d\'annulation, de remboursement et de modification.',
             self::Paiement     => 'Canaux de paiement acceptés et frais appliqués.',
             self::Ticket       => 'Format, validation et mentions portées sur les tickets.',
-            self::Colis        => 'Ce qui est demandé à la personne qui retire un colis.',
+            self::Colis        => 'Prix au pourcentage, et pièces d\'identité demandées au dépôt et au retrait.',
             self::Notification => 'Canaux de communication avec les voyageurs.',
             self::Fidelite     => 'Programme de fidélité et codes promotionnels.',
             self::Apparence    => 'Couleurs et éléments visuels de la compagnie.',

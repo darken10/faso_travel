@@ -5,8 +5,6 @@
      * Helvetica n'est jamais embarquée dans le fichier : le document pèse quelques
      * kilo-octets. Elle se limite au jeu Windows-1252, donc ni flèche ni signe moins typographique.
      */
-    $c = $entete['compagnie'];
-    $coordonnees = array_filter([$entete['adresse'], $entete['telephone'], $entete['email']]);
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -27,6 +25,7 @@
 
         .tete .logo { width: 70px; }
         .tete .logo img { max-width: 58px; max-height: 58px; }
+        .tete .initiales { width: 54px; height: 37px; padding-top: 17px; text-align: center; font-size: 19px; line-height: 1; font-weight: bold; color: #fff; background: {{ $entete['couleur'] }}; }
         .tete .nom { font-size: 19px; font-weight: bold; color: #0f172a; line-height: 1.15; }
         .tete .petit { font-size: 10px; color: #64748b; }
         .tete .doc { width: 46%; text-align: right; }
@@ -52,6 +51,7 @@
         .liste th { background: #f1f5f9; color: #334155; font-size: 10.5px; padding: 6px 7px; border-bottom: 1px solid #94a3b8; }
         .liste td { padding: 5px 7px; font-size: 11px; border-bottom: 1px solid #e2e8f0; }
         .liste tr { page-break-inside: avoid; }
+        .liste th.rappel { background: none; border: 0; padding: 0 0 8px; font-size: 13px; color: #0f172a; }
         .liste tfoot td, .liste .total td { border-top: 1.5px solid #334155; border-bottom: none; font-weight: bold; }
         .liste .vide { text-align: center; color: #94a3b8; padding: 14px; }
         .liste .droite, .comptes .droite { text-align: right; white-space: nowrap; }
@@ -77,19 +77,7 @@
         </tr></table>
     </div>
 
-    <table class="tete"><tr>
-        @if($entete['logo'])<td class="logo"><img src="{{ $entete['logo'] }}" alt=""></td>@endif
-        <td>
-            <div class="nom">{{ $c->name }}</div>
-            @if($c->slogant)<div class="petit">{{ $c->slogant }}</div>@endif
-            @if($coordonnees)<div class="petit">{{ implode(', ', $coordonnees) }}</div>@endif
-        </td>
-        <td class="doc">
-            <div class="titre">{{ $entete['titre'] }}</div>
-            <div class="ref">N° {{ $entete['reference'] }}</div>
-        </td>
-    </tr></table>
-    <div class="filet"></div>
+    @include('exports.partials.entete')
 
     @yield('contenu')
 </body>

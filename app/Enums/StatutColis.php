@@ -7,6 +7,10 @@ enum StatutColis: string
 {
     case Enregistre = 'enregistre';
     case Embarque = 'embarque';
+    /** Déchargé dans une autre gare que la sienne : il doit repartir. */
+    case Transit = 'transit';
+    /** Parti avec un envoi, jamais scanné à l'arrivée. */
+    case Manquant = 'manquant';
     case Arrive = 'arrive';
     case Retire = 'retire';
     case Annule = 'annule';
@@ -14,9 +18,11 @@ enum StatutColis: string
     public function label(): string
     {
         return match ($this) {
-            self::Enregistre => 'Enregistré',
+            self::Enregistre => 'À expédier',
             self::Embarque => 'En route',
-            self::Arrive => 'Arrivé, à retirer',
+            self::Transit => 'À réexpédier',
+            self::Manquant => 'Manquant',
+            self::Arrive => 'À retirer',
             self::Retire => 'Remis',
             self::Annule => 'Annulé',
         };
@@ -27,9 +33,16 @@ enum StatutColis: string
         return match ($this) {
             self::Enregistre => 'gray',
             self::Embarque => 'blue',
+            self::Transit => 'purple',
+            self::Manquant, self::Annule => 'red',
             self::Arrive => 'amber',
             self::Retire => 'green',
-            self::Annule => 'red',
         };
+    }
+
+    /** @return list<self> Colis posés dans une gare, en attente d'un départ. */
+    public static function aExpedier(): array
+    {
+        return [self::Enregistre, self::Transit];
     }
 }

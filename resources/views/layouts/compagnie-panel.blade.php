@@ -74,6 +74,8 @@
             // Conversations de clients en attente de réponse (compteur du menu).
             $messagesNonLus = app(\App\Services\Messages\CompagnieMessagerieService::class)
                 ->unreadCount((int) auth()->user()->compagnie_id);
+            // Colis qui attendent un geste dans mes gares (compteurs du menu).
+            $colisMenu = app(\App\Services\Colis\ColisMenuService::class)->compteurs(auth()->user());
             $compagnieNav = [
                 ['route' => 'panel.compagnie.dashboard', 'can_rbac' => 'compagnie.dashboard.view', 'label' => 'Tableau de bord', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                 ['section' => 'Voyage'],
@@ -86,10 +88,18 @@
                 ['route' => 'panel.compagnie.messages', 'can_rbac' => 'crm.conversation.view', 'label' => 'Messages', 'badge' => $messagesNonLus, 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
                 ['route' => 'panel.compagnie.vente-ticket', 'can_rbac' => 'guichet.ticket.sell', 'label' => 'Vente de ticket', 'icon' => 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z'],
                 ['route' => 'panel.compagnie.tickets', 'can_rbac' => 'guichet.ticket.view.gare', 'label' => 'Tickets', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
-                ['route' => 'panel.compagnie.colis', 'can_rbac' => 'colis.envoi.view', 'label' => 'Colis', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
                 ['route' => 'panel.compagnie.conflits', 'can' => 'manage-boarding-conflicts', 'can_rbac' => 'embarquement.conflit.view', 'label' => 'Conflits', 'badge' => $conflitsOuverts, 'icon' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'],
-                ['route' => 'panel.compagnie.caisse', 'can_rbac' => 'caisse.session.view.own', 'label' => 'Ma Caisse', 'icon' => 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
-                ['route' => 'panel.compagnie.caisses-historique', 'can_rbac' => 'caisse.historique.view', 'label' => 'Historique caisses', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                ['section' => 'Colis et bagages'],
+                ['route' => 'panel.compagnie.colis.enregistrer', 'can_rbac' => 'colis.envoi.register', 'label' => 'Enregistrer un colis', 'icon' => 'M12 4v16m8-8H4'],
+                ['route' => 'panel.compagnie.colis', 'can_rbac' => 'colis.envoi.view', 'label' => 'Tous les colis', 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
+                ['route' => 'panel.compagnie.colis.sorties', 'can_rbac' => 'colis.envoi.view', 'label' => 'Départs de colis', 'icon' => 'M17 8l4 4m0 0l-4 4m4-4H3'],
+                ['route' => 'panel.compagnie.colis.arrivees', 'can_rbac' => 'colis.envoi.view', 'label' => 'Arrivées de colis', 'badge' => $colisMenu['attendus'], 'icon' => 'M19 14l-7 7m0 0l-7-7m7 7V3'],
+                ['route' => 'panel.compagnie.colis.retraits', 'can_rbac' => 'colis.envoi.view', 'label' => 'Colis à retirer', 'badge' => $colisMenu['a_retirer'], 'icon' => 'M5 13l4 4L19 7'],
+                ['route' => 'panel.compagnie.colis.manquants', 'can_rbac' => 'colis.envoi.view', 'label' => 'Colis manquants', 'badge' => $colisMenu['manquants'], 'icon' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'],
+                ['route' => 'panel.compagnie.colis.tarifs', 'can_rbac' => 'colis.tarif.manage', 'label' => 'Tarifs des colis', 'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'],
+                ['section' => 'Caisse et versements'],
+                ['route' => 'panel.compagnie.caisse', 'can_rbac' => 'caisse.session.view.own', 'label' => 'Ma caisse', 'icon' => 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
+                ['route' => 'panel.compagnie.caisses-historique', 'can_rbac' => 'caisse.historique.view', 'label' => 'Historique des caisses', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ['route' => 'panel.compagnie.bordereaux-versement', 'can_rbac' => 'caisse.bordereau.view', 'label' => 'Bordereaux de versement', 'icon' => 'M12 8c-1.657 0-3 1.343-3 3v1H7a2 2 0 00-2 2v3a2 2 0 002 2h2v1a3 3 0 006 0v-1h2a2 2 0 002-2v-3a2 2 0 00-2-2h-2v-1c0-1.657-1.343-3-3-3z'],
                 ['route' => 'panel.compagnie.bordereaux-recap', 'can_rbac' => 'caisse.bordereau.view', 'label' => 'Récapitulatifs', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'],
                 ['section' => 'Ressources'],
@@ -129,42 +139,48 @@
                     || (isset($item['can_rbac']) && ! auth()->user()->peutOuObserve($item['can_rbac'])))
                 ->values();
 
-            $compagnieNav = $entrees
-                ->reject(function (array $item, int $i) use ($entrees): bool {
-                    if (! isset($item['section'])) {
-                        return false;
-                    }
-                    $suivant = $entrees->get($i + 1);
-
-                    return $suivant === null || isset($suivant['section']);
-                })
-                ->values()
-                ->all();
+            // Regroupées par section, pour que chacune puisse se replier.
+            $groupes = [];
+            foreach ($entrees as $item) {
+                isset($item['section']) ? $groupes[] = ['titre' => $item['section'], 'liens' => []]
+                    : ($groupes === [] ? $groupes[] = ['titre' => null, 'liens' => [$item]] : $groupes[array_key_last($groupes)]['liens'][] = $item);
+            }
+            $groupes = array_filter($groupes, fn (array $g): bool => $g['liens'] !== []);
             @endphp
 
-            @foreach($compagnieNav as $item)
-                @if(isset($item['section']))
-                    <div x-show="sidebarOpen || mobileSidebarOpen" x-cloak class="pt-4 pb-1 px-2">
-                        <p class="text-xs font-semibold uppercase tracking-widest text-gray-500">{{ $item['section'] }}</p>
+            @foreach($groupes as $groupe)
+                @php $cle = 'menu-'.Str::slug($groupe['titre'] ?? 'accueil'); $actif = collect($groupe['liens'])->contains(fn ($l) => request()->routeIs($l['route'])); @endphp
+                {{-- Ouvert par défaut : on ne replie que ce qu'on a choisi de replier, jamais la section en cours. --}}
+                <div x-data="{ ouvert: @js($actif) || localStorage.getItem('{{ $cle }}') !== '0' }">
+                    @if($groupe['titre'])
+                        <button type="button" x-show="sidebarOpen || mobileSidebarOpen" x-cloak
+                                @click="ouvert = !ouvert; localStorage.setItem('{{ $cle }}', ouvert ? '1' : '0')" :aria-expanded="ouvert"
+                                class="w-full flex items-center justify-between mt-3 px-2 py-2 rounded-lg text-left text-[13px] font-semibold text-gray-300 hover:text-white">
+                            {{ $groupe['titre'] }}
+                            <svg class="w-4 h-4 text-gray-500 transition-transform" :class="ouvert || '-rotate-90'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div x-show="!sidebarOpen && !mobileSidebarOpen" class="py-2"><div class="h-px bg-gray-800 mx-1"></div></div>
+                    @endif
+                    <div class="space-y-0.5" x-show="ouvert || (!sidebarOpen && !mobileSidebarOpen)">
+                        @foreach($groupe['liens'] as $item)
+                            <a href="{{ route($item['route']) }}"
+                               title="{{ $item['label'] }}"
+                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors group relative {{ request()->routeIs($item['route']) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white' }}">
+                                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"/>
+                                </svg>
+                                <span x-show="sidebarOpen || mobileSidebarOpen" x-cloak class="whitespace-nowrap overflow-hidden">{{ $item['label'] }}</span>
+                                @if(($item['badge'] ?? 0) > 0)
+                                    <span class="ml-auto inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-white text-xs font-bold">{{ $item['badge'] }}</span>
+                                @endif
+                                <span x-show="!sidebarOpen && !mobileSidebarOpen"
+                                      class="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 hidden lg:block">
+                                    {{ $item['label'] }}
+                                </span>
+                            </a>
+                        @endforeach
                     </div>
-                    <div x-show="!sidebarOpen && !mobileSidebarOpen" class="py-2"><div class="h-px bg-gray-800 mx-1"></div></div>
-                @else
-                    <a href="{{ route($item['route']) }}"
-                       title="{{ $item['label'] }}"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors group relative {{ request()->routeIs($item['route']) ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white' }}">
-                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"/>
-                        </svg>
-                        <span x-show="sidebarOpen || mobileSidebarOpen" x-cloak class="whitespace-nowrap overflow-hidden">{{ $item['label'] }}</span>
-                        @if(($item['badge'] ?? 0) > 0)
-                            <span class="ml-auto inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-white text-xs font-bold">{{ $item['badge'] }}</span>
-                        @endif
-                        <span x-show="!sidebarOpen && !mobileSidebarOpen"
-                              class="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 hidden lg:block">
-                            {{ $item['label'] }}
-                        </span>
-                    </a>
-                @endif
+                </div>
             @endforeach
 
         </nav>

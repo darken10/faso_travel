@@ -3,15 +3,15 @@
 namespace App\Services\Colis;
 
 use App\Enums\StatutColis;
-use App\Enums\StatutVoyageInstance;
+use App\Enums\TypePiece;
 use App\Exceptions\ColisException;
 use App\Helper\Telephone;
 use App\Models\Colis\Colis;
+use App\Models\Colis\ColisTarif;
 use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
 use App\Models\User;
 use App\Models\Ville\Ville;
-use App\Models\Voyage\VoyageInstance;
 use App\Services\Audit\AuditLogger;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * Seul endroit où un colis change d'étape, pour le panneau comme pour l'application agent.
+ * Dépôt, retrait et annulation d'un colis au guichet. Les scans au départ et à l'arrivée sont
+ * dans {@see ColisEnvoiService}, qui passe aussi par `avancer()`.
  */
 class ColisService
 {
@@ -27,12 +28,15 @@ class ColisService
 
     private const BLOCAGE_SECONDES = 900;
 
-    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages, private readonly ColisPieceService $pieces) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages, private readonly ColisPieceService $pieces, private readonly ColisTarifService $tarifs) {}
 
     /**
      * Enregistre un colis déposé au guichet et encaisse son prix dans la caisse de l'agent.
      *
-     * @param  array{gare_depart_id: int, gare_arrivee_id: int, expediteur_nom: string, expediteur_telephone: string, destinataire_nom: string, destinataire_telephone: string, description: string, montant: int, poids?: float|null, valeur_declaree?: int|null}  $donnees
+     * Le prix vient des tarifs de la compagnie. `montant` n'est lu que si elle n'a pas encore
+     * de tarif, ou si elle laisse le guichetier changer le prix.
+     *
+     * @param  array{gare_depart_id: int, gare_arrivee_id: int, expediteur_nom: string, expediteur_telephone: string, destinataire_nom: string, destinataire_telephone: string, description: string, valeur_declaree: int, colis_tarif_id?: int|null, montant?: int|null, poids?: float|null, expediteur_piece_type?: string|null, expediteur_piece_numero?: string|null}  $donnees
      */
     public function enregistrer(User $agent, array $donnees): Colis
     {
@@ -57,6 +61,17 @@ class ColisService
             throw new ColisException('Les deux numéros de téléphone sont obligatoires.');
         }
 
+        if ((int) ($donnees['valeur_declaree'] ?? 0) < 1) {
+            throw new ColisException('La valeur déclarée est obligatoire.');
+        }
+        $numeroPiece = strtoupper(preg_replace('/\s+/', '', (string) ($donnees['expediteur_piece_numero'] ?? '')));
+        if ($numeroPiece === '' && $this->tarifs->pieceExpediteurObligatoire($compagnieId)) {
+            throw new ColisException('Votre compagnie demande la pièce d\'identité de l\'expéditeur.');
+        }
+        $donnees['expediteur_piece_numero'] = $numeroPiece ?: null;
+        $donnees['expediteur_piece_type'] = $numeroPiece === '' ? null : ($donnees['expediteur_piece_type'] ?? TypePiece::Cnib->value);
+        $donnees = [...$donnees, ...$this->tarifer($compagnieId, $donnees)];
+
         $colis = DB::transaction(function () use ($agent, $donnees, $compagnieId, $arrivee, $expediteur, $destinataire): Colis {
             // Verrouillée : la caisse ne doit pas se fermer pendant qu'on y ajoute une somme.
             $caisse = Caisse::withoutGlobalScopes()
@@ -75,6 +90,7 @@ class ColisService
                 'code' => $this->nouveauCode($arrivee),
                 'code_retrait' => str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT),
                 'compagnie_id' => $compagnieId,
+                'gare_actuelle_id' => $donnees['gare_depart_id'],
                 'caisse_id' => $caisse->id,
                 'user_id' => $agent->id,
                 'statut' => StatutColis::Enregistre,
@@ -87,43 +103,30 @@ class ColisService
         return $colis;
     }
 
-    /** Charge le colis dans un car. Rescanné sur un autre départ, il change de car. */
-    public function embarquer(Colis $colis, VoyageInstance $instance, User $agent): Colis
+    /**
+     * @param  array<string, mixed>  $donnees
+     * @return array{colis_tarif_id: int|null, nature: string|null, prix_calcule: int|null, montant: int}
+     */
+    private function tarifer(int $compagnieId, array $donnees): array
     {
-        $colis = $this->avancer($colis, $agent, [StatutColis::Enregistre, StatutColis::Embarque], StatutColis::Embarque,
-            function (Colis $colis) use ($instance, $agent): void {
-                $this->exigerGare($agent, $colis->gare_depart_id, 'Ce colis part de '.$colis->gareDepart?->name.'.');
+        $saisi = (int) ($donnees['montant'] ?? 0);
+        $tarifs = ColisTarif::ofCompagnie($compagnieId)->where('actif', true)->get()->keyBy('id');
 
-                if ((int) $instance->voyage?->compagnie_id !== (int) $colis->compagnie_id) {
-                    throw new ColisException('Ce départ n\'appartient pas à votre compagnie.');
-                }
-                if ($instance->villeDepart()?->id !== $colis->gareDepart?->ville_id || $instance->villeArrive()?->id !== $colis->gareArrivee?->ville_id) {
-                    throw new ColisException('Ce car ne fait pas le trajet du colis : '.$colis->trajet().'.');
-                }
-                if (in_array($instance->statut, [StatutVoyageInstance::ANNULE, StatutVoyageInstance::INACTIF], true)) {
-                    throw new ColisException('Ce départ est annulé.');
-                }
-                if ($instance->getHeureDepart()->lt(now()->subDay())) {
-                    throw new ColisException('Ce départ est déjà passé.');
-                }
-                if ($colis->voyage_instance_id === $instance->id && $colis->statut === StatutColis::Embarque) {
-                    throw new ColisException('Ce colis est déjà chargé dans ce car.');
-                }
+        if ($tarifs->isEmpty()) {
+            return $saisi > 0
+                ? ['colis_tarif_id' => null, 'nature' => null, 'prix_calcule' => null, 'montant' => $saisi]
+                : throw new ColisException('Indiquez le prix de l\'envoi.');
+        }
 
-                $colis->voyage_instance_id = $instance->id;
-            });
+        $tarif = $tarifs->get((int) ($donnees['colis_tarif_id'] ?? 0)) ?? throw new ColisException('Choisissez la catégorie du colis.');
+        $prix = $this->tarifs->prix($tarif, (int) $donnees['valeur_declaree']);
 
-        return $colis;
-    }
-
-    public function receptionner(Colis $colis, User $agent): Colis
-    {
-        $colis = $this->avancer($colis, $agent, [StatutColis::Embarque], StatutColis::Arrive,
-            fn (Colis $colis) => $this->exigerGare($agent, $colis->gare_arrivee_id, 'Ce colis est attendu à '.$colis->gareArrivee?->name.'.'));
-
-        $this->messages->annoncerArrivee($colis);
-
-        return $colis;
+        return [
+            'colis_tarif_id' => $tarif->id,
+            'nature' => $tarif->nom,
+            'prix_calcule' => $prix,
+            'montant' => $saisi > 0 && $this->tarifs->prixLibre($compagnieId) ? $saisi : $prix,
+        ];
     }
 
     /**
@@ -162,6 +165,8 @@ class ColisService
             },
             trim((string) $code) === '' ? 'Remis sur pièce d\'identité, sans code de retrait' : null);
 
+        $this->messages->annoncerRetrait($colis);
+
         return $colis;
     }
 
@@ -189,10 +194,13 @@ class ColisService
     }
 
     /**
+     * Seule porte par laquelle un colis change d'étape. `$controle` lève une ColisException
+     * pour refuser, et peut compléter le colis avant son enregistrement.
+     *
      * @param  list<StatutColis>  $depuis
      * @param  Closure(Colis): mixed  $controle
      */
-    private function avancer(Colis $colis, User $agent, array $depuis, StatutColis $vers, Closure $controle, ?string $note = null): Colis
+    public function avancer(Colis $colis, User $agent, array $depuis, StatutColis $vers, Closure $controle, ?string $note = null): Colis
     {
         return DB::transaction(function () use ($colis, $agent, $depuis, $vers, $controle, $note): Colis {
             $colis = Colis::whereKey($colis->id)->lockForUpdate()->firstOrFail();
@@ -210,22 +218,24 @@ class ColisService
             $this->tracer($colis, $agent, $note);
 
             return $colis;
-        });
+        }, 3);
     }
 
     private function refusEtape(StatutColis $statut): string
     {
         return match ($statut) {
-            StatutColis::Enregistre => 'Ce colis n\'a pas encore été chargé dans un car.',
-            StatutColis::Embarque => 'Ce colis est en route : signalez d\'abord son arrivée.',
-            StatutColis::Arrive => 'Ce colis est déjà arrivé.',
+            StatutColis::Enregistre => 'Ce colis n\'est pas encore parti.',
+            StatutColis::Embarque => 'Ce colis est en route : son arrivée doit d\'abord être scannée.',
+            StatutColis::Transit => 'Ce colis attend de repartir vers sa destination.',
+            StatutColis::Manquant => 'Ce colis est signalé manquant : il doit d\'abord être scanné.',
+            StatutColis::Arrive => 'Ce colis est déjà arrivé à destination.',
             StatutColis::Retire => 'Ce colis a déjà été remis.',
             StatutColis::Annule => 'Cet envoi est annulé.',
         };
     }
 
     /** Un compte sans gare attribuée (siège) n'est pas bloqué. */
-    private function exigerGare(User $agent, int $gareId, string $message): void
+    public function exigerGare(User $agent, int $gareId, string $message): void
     {
         if ($agent->gareIds() !== [] && ! $agent->estAffecteALaGare($gareId)) {
             throw new ColisException($message);
@@ -294,6 +304,7 @@ class ColisService
         $colis->evenements()->create([
             'statut' => $colis->statut,
             'user_id' => $agent->id,
+            'gare_id' => $colis->gare_actuelle_id,
             'voyage_instance_id' => $colis->statut === StatutColis::Embarque ? $colis->voyage_instance_id : null,
             'note' => $note,
         ]);

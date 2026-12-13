@@ -3,6 +3,7 @@
 namespace App\Models\Colis;
 
 use App\Enums\StatutColis;
+use App\Enums\TypePiece;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
@@ -22,13 +23,14 @@ class Colis extends Model
     protected $table = 'colis';
 
     protected $fillable = [
-        'code', 'compagnie_id', 'gare_depart_id', 'gare_arrivee_id', 'voyage_instance_id', 'caisse_id', 'user_id',
-        'statut', 'expediteur_nom', 'expediteur_telephone', 'destinataire_nom', 'destinataire_telephone',
+        'code', 'compagnie_id', 'gare_depart_id', 'gare_arrivee_id', 'gare_actuelle_id', 'voyage_instance_id', 'colis_envoi_id',
+        'caisse_id', 'user_id', 'colis_tarif_id', 'nature', 'prix_calcule', 'statut', 'expediteur_nom', 'expediteur_telephone',
+        'expediteur_piece_type', 'expediteur_piece_numero', 'destinataire_nom', 'destinataire_telephone',
         'description', 'poids', 'valeur_declaree', 'montant', 'code_retrait', 'retire_par',
     ];
 
     /** Qui connaît le code de retrait peut emporter le colis. */
-    protected $hidden = ['code_retrait'];
+    protected $hidden = ['code_retrait', 'expediteur_piece_numero'];
 
     protected function casts(): array
     {
@@ -37,7 +39,10 @@ class Colis extends Model
             'poids' => 'float',
             'valeur_declaree' => 'integer',
             'montant' => 'integer',
+            'prix_calcule' => 'integer',
             'code_retrait' => 'encrypted',
+            'expediteur_piece_type' => TypePiece::class,
+            'expediteur_piece_numero' => 'encrypted',
         ];
     }
 
@@ -54,6 +59,22 @@ class Colis extends Model
     public function gareArrivee(): BelongsTo
     {
         return $this->belongsTo(Gare::class, 'gare_arrivee_id')->withoutGlobalScopes();
+    }
+
+    /** Où se trouve le colis, ou la dernière gare qu'il a quittée. */
+    public function gareActuelle(): BelongsTo
+    {
+        return $this->belongsTo(Gare::class, 'gare_actuelle_id')->withoutGlobalScopes();
+    }
+
+    public function envoi(): BelongsTo
+    {
+        return $this->belongsTo(ColisEnvoi::class, 'colis_envoi_id');
+    }
+
+    public function tarif(): BelongsTo
+    {
+        return $this->belongsTo(ColisTarif::class, 'colis_tarif_id');
     }
 
     public function voyageInstance(): BelongsTo
@@ -89,6 +110,17 @@ class Colis extends Model
     public function scopeOfCompagnie(Builder $query, int $compagnieId): Builder
     {
         return $query->where('colis.compagnie_id', $compagnieId);
+    }
+
+    /**
+     * Colis qui concernent l'une de ces gares. Liste vide : compte du siège, tout est visible.
+     *
+     * @param  list<int>  $gares
+     */
+    public function scopeDesGares(Builder $query, array $gares): Builder
+    {
+        return $gares === [] ? $query : $query->where(fn (Builder $q) => $q->whereIn('gare_depart_id', $gares)
+            ->orWhereIn('gare_arrivee_id', $gares)->orWhereIn('gare_actuelle_id', $gares));
     }
 
     /** Colis réellement encaissés : un colis annulé a été remboursé. */
