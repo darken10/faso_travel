@@ -103,8 +103,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            return redirect()->to('/login')
-                ->withInput($request->only('email', 'remember'))
-                ->withErrors(['session' => 'Votre session a expiré. Veuillez vous reconnecter.']);
+            // L'avis passe par l'URL et non par la session : si le navigateur refuse
+            // nos cookies, un message flash serait perdu et la page se rechargerait
+            // sans aucune explication.
+            return redirect()->to('/login?session=expiree')
+                ->withInput($request->only('email', 'remember'));
         });
     })->create();

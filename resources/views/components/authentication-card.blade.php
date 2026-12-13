@@ -37,6 +37,12 @@
 
         <div class="w-full max-w-md">
             <div class="bg-white dark:bg-surface-800 rounded-2xl shadow-card border border-surface-200 dark:border-surface-700 px-6 sm:px-8 py-8">
+                @if (request()->query('session') === 'expiree' && ! $errors->any())
+                    <div role="alert" class="mb-4 p-3 rounded-xl bg-danger-50 border border-danger-200 text-sm text-danger-700 dark:bg-danger-500/10 dark:border-danger-500/20 dark:text-danger-400">
+                        Votre session a expiré. Veuillez vous reconnecter. Si ce message revient à chaque tentative, vérifiez que votre navigateur accepte les cookies.
+                    </div>
+                @endif
+
                 {{ $slot }}
             </div>
 

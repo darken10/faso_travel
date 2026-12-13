@@ -22,15 +22,20 @@ class SessionExpireeTest extends TestCase
     public function test_un_jeton_expire_a_la_connexion_reaffiche_le_formulaire(): void
     {
         $this->post('/login', ['email' => 'awa@example.test', 'password' => 'secret'])
-            ->assertRedirect('/login')
-            ->assertSessionHasErrors('session')
+            ->assertRedirect('/login?session=expiree')
             ->assertSessionHasInput('email', 'awa@example.test')
             ->assertSessionMissing('_old_input.password');
     }
 
     public function test_un_jeton_expire_a_la_deconnexion_renvoie_a_la_connexion(): void
     {
-        $this->post('/logout')->assertRedirect('/login');
+        $this->post('/logout')->assertRedirect('/login?session=expiree');
+    }
+
+    public function test_l_avis_s_affiche_meme_sans_cookie_de_session(): void
+    {
+        $this->get('/login?session=expiree')->assertOk()->assertSee('Votre session a expiré');
+        $this->get('/login')->assertOk()->assertDontSee('Votre session a expiré');
     }
 
     public function test_les_autres_formulaires_et_le_json_gardent_le_419(): void
