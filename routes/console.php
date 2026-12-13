@@ -48,3 +48,8 @@ Schedule::command('notifications:departure-reminders')
 Schedule::command('notifications:bon-voyage')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// Place libérée ou trajet ouvert : prévient les voyageurs qui l'ont demandé.
+Schedule::command('notifications:alertes-voyage')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

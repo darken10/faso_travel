@@ -64,7 +64,7 @@ class TripResource extends JsonResource
                 'logo' => $compagnie->logo,
                 'rating' => $compagnie->rating ?? 4.5
             ],
-            'price' => (float) $voyage->prix,
+            'price' => (float) $this->getPrix(TypeTicket::AllerSimple),
             'care' => $this->care,
             'alle_simple' => $voyage->getPrix(TypeTicket::AllerSimple),
             'aller_retour'=> $voyage->getPrix(TypeTicket::AllerRetour),

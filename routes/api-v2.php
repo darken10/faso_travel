@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\V2\BugReportController as BugReportControllerV2;
 use App\Http\Controllers\Api\V2\CompagnieSettingController as CompagnieSettingControllerV2;
 use App\Http\Controllers\Api\V2\StationController as StationControllerV2;
 use App\Http\Controllers\Api\V2\MeteoController as MeteoControllerV2;
+use App\Http\Controllers\Api\V2\AlerteVoyageController as AlerteVoyageControllerV2;
+use App\Http\Controllers\Api\V2\AchatGroupeController as AchatGroupeControllerV2;
 
 // API V2
 Route::prefix('v2')->group(function () {
@@ -103,6 +105,13 @@ Route::prefix('v2')->group(function () {
         ->middleware('throttle:60,1')
         ->name('api.v2.trips.weather');
 
+    // Alertes : place libérée sur un départ complet, ouverture d'un trajet
+    Route::prefix('/trip-alerts')->middleware('auth:sanctum')->controller(AlerteVoyageControllerV2::class)->name('api.v2.trip-alerts.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+    });
+
     // Routes acheter V2
     Route::prefix('/trips')->middleware('auth:sanctum')->controller(BuyVoyageControllerV2::class)->name('api.v2.buy.')->group(function () {
         Route::post('/reservation/{id}', 'reservation')->name('reservation');
@@ -117,6 +126,7 @@ Route::prefix('v2')->group(function () {
     // Routes paiements V2
     Route::prefix('/payement')->middleware('auth:sanctum')->controller(PaymentControllerV2::class)->name('api.v2.payement.')->group(function () {
         Route::post('/orange-money', 'orangeMoney')->name('orange-money');
+        Route::post('/orange-money/group', [AchatGroupeControllerV2::class, 'orangeMoney'])->name('orange-money.group');
     });
 
     // ── Messagerie V2 ────────────────────────────────────────────────────────

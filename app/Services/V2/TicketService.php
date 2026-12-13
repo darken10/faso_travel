@@ -71,7 +71,7 @@ class TicketService
         $ticket->user_id            = Auth::id();
         $ticket->date               = $voyageInstance->date;
         $ticket->type               = $data['type'] ?? TypeTicket::AllerSimple;
-        $ticket->statut             = StatutTicket::Payer;
+        $ticket->statut             = $data['statut'] ?? StatutTicket::Payer;
         $ticket->code_qr            = Str::uuid()->toString();
         $ticket->numero_ticket      = TicketHelpers::generateTicketNumber();
         $ticket->code_sms           = TicketHelpers::generateTicketCodeSms();

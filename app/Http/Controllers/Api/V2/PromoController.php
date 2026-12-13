@@ -18,11 +18,12 @@ class PromoController extends Controller
             'code'      => 'required|string|max:50',
             'trip_id'   => 'required|string|exists:voyage_instances,id',
             'trip_type' => 'nullable|in:one-way,round-trip',
+            'passengers' => 'nullable|integer|min:1|max:'.\App\Services\V2\AchatGroupeService::MAX_PASSAGERS,
         ]);
 
         $instance = VoyageInstance::with('voyage')->findOrFail($validated['trip_id']);
         $type   = ($validated['trip_type'] ?? 'one-way') === 'round-trip' ? TypeTicket::AllerRetour : TypeTicket::AllerSimple;
-        $amount = (int) $instance->getPrix($type);
+        $amount = (int) $instance->getPrix($type) * ($validated['passengers'] ?? 1);
 
         $promo = PromoCode::where('compagnie_id', $instance->voyage->compagnie_id)
             ->where('code', strtoupper(trim($validated['code'])))
