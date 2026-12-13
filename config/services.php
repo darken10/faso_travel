@@ -45,4 +45,12 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
     ],
 
+    // Open-Meteo. L'adresse gratuite est réservée à un usage non commercial : en
+    // production, renseigner l'adresse « customer- » et la clé de l'abonnement.
+    'meteo' => [
+        'url' => env('METEO_API_URL', 'https://api.open-meteo.com/v1/forecast'),
+        'key' => env('METEO_API_KEY'),
+        'horizon_jours' => 15,
+    ],
+
 ];

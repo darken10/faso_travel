@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V2\RatingController as RatingControllerV2;
 use App\Http\Controllers\Api\V2\BugReportController as BugReportControllerV2;
 use App\Http\Controllers\Api\V2\CompagnieSettingController as CompagnieSettingControllerV2;
 use App\Http\Controllers\Api\V2\StationController as StationControllerV2;
+use App\Http\Controllers\Api\V2\MeteoController as MeteoControllerV2;
 
 // API V2
 Route::prefix('v2')->group(function () {
@@ -96,6 +97,11 @@ Route::prefix('v2')->group(function () {
         Route::get('/{id}/seats', 'getTripSeats')->name('seats');
         Route::post('/search', 'searchTrips')->name('search');
     });
+
+    // Météo du départ et de la destination, le jour du voyage
+    Route::get('/trips/{id}/weather', [MeteoControllerV2::class, 'show'])
+        ->middleware('throttle:60,1')
+        ->name('api.v2.trips.weather');
 
     // Routes acheter V2
     Route::prefix('/trips')->middleware('auth:sanctum')->controller(BuyVoyageControllerV2::class)->name('api.v2.buy.')->group(function () {
