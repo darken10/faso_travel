@@ -91,6 +91,7 @@
                 ['route' => 'panel.compagnie.caisse', 'can_rbac' => 'caisse.session.view.own', 'label' => 'Ma Caisse', 'icon' => 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z'],
                 ['route' => 'panel.compagnie.caisses-historique', 'can_rbac' => 'caisse.historique.view', 'label' => 'Historique caisses', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ['route' => 'panel.compagnie.bordereaux-versement', 'can_rbac' => 'caisse.bordereau.view', 'label' => 'Bordereaux de versement', 'icon' => 'M12 8c-1.657 0-3 1.343-3 3v1H7a2 2 0 00-2 2v3a2 2 0 002 2h2v1a3 3 0 006 0v-1h2a2 2 0 002-2v-3a2 2 0 00-2-2h-2v-1c0-1.657-1.343-3-3-3z'],
+                ['route' => 'panel.compagnie.bordereaux-recap', 'can_rbac' => 'caisse.bordereau.view', 'label' => 'Récapitulatifs', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'],
                 ['section' => 'Ressources'],
                 ['route' => 'panel.compagnie.gares', 'can_rbac' => 'reseau.gare.view', 'label' => 'Gares', 'icon' => 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z'],
                 ['route' => 'panel.compagnie.cares', 'can_rbac' => 'reseau.vehicule.view', 'label' => 'Véhicules', 'icon' => 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'],
@@ -111,6 +112,7 @@
                 ['route' => 'panel.compagnie.promos', 'can_rbac' => 'finance.promo.view', 'label' => 'Codes promo', 'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ['section' => 'Configuration'],
                 ['route' => 'panel.compagnie.habilitations', 'can_rbac' => 'compagnie.role.manage', 'label' => 'Rôles et habilitations', 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'],
+                ['route' => 'panel.compagnie.journal-audit', 'can_rbac' => 'compagnie.audit.view', 'label' => 'Journal d\'audit', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                 ['route' => 'panel.compagnie.parametres', 'can_rbac' => 'compagnie.parametres.view', 'label' => 'Paramètres', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z'],
             ];
 
@@ -272,6 +274,7 @@
 </div>
 
 <livewire:compagnie.document.document-slide-over />
+<livewire:compagnie.edition.edition-actions />
 @stack('modals')
 <x-toast-stack />
 @livewireScripts

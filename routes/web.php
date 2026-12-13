@@ -62,6 +62,10 @@ Route::prefix('/validation')->name('admin.validation.')->middleware('auth')
 // ════════════════════════════════════════════════════════════════════════════
 Route::domain('app.'.$domain)->group(function () {
 
+    // ─── Authenticité d'un document (QR code), ouverte à tous ─────────────
+    Route::get('/verifier/{jeton}', \App\Http\Controllers\Edition\VerificationController::class)
+        ->where('jeton', '[A-Za-z0-9]{24}')->middleware('throttle:30,1')->name('edition.verifier');
+
     // ─── Feed / Social ────────────────────────────────────────────────────
     Route::prefix('/')->name('post.')->middleware(['auth', 'verified'])
         ->controller(PostController::class)->group(function () {
@@ -217,6 +221,19 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     Route::get('/caisse/{caisse}', \App\Livewire\Compagnie\Caisse\DetailCaisse::class)->name('caisse.detail')->middleware('can.rbac:caisse.session.view.own');
     Route::get('/caisses-historique', \App\Livewire\Compagnie\Caisse\HistoriqueCaisses::class)->name('caisses-historique')->middleware('can.rbac:caisse.historique.view');
     Route::get('/bordereaux-versement', \App\Livewire\Compagnie\Caisse\BordereauxVersement::class)->name('bordereaux-versement')->middleware('can.rbac:caisse.bordereau.view');
+    Route::get('/bordereaux-versement/{bordereau}', \App\Livewire\Compagnie\Caisse\BordereauShow::class)->whereNumber('bordereau')->name('bordereaux-versement.show')->middleware('can.rbac:caisse.bordereau.view');
+    Route::get('/bordereaux-recap', \App\Livewire\Compagnie\Caisse\BordereauxRecap::class)->name('bordereaux-recap')->middleware('can.rbac:caisse.bordereau.view');
+    Route::get('/bordereaux-recap/{recap}', \App\Livewire\Compagnie\Caisse\RecapShow::class)->whereNumber('recap')->name('bordereaux-recap.show')->middleware('can.rbac:caisse.bordereau.view');
+
+    // ─── Documents imprimables ────────────────────────────────────────────
+    // La permission dépend du document : elle est vérifiée dans le contrôleur.
+    Route::controller(\App\Http\Controllers\Edition\EditionController::class)->prefix('editions')->name('editions.')->group(function () {
+        Route::get('/ouvrir/{type}', 'ouvrir')->name('ouvrir');
+        Route::get('/{edition}/apercu', 'apercu')->whereNumber('edition')->name('apercu');
+        Route::get('/exemplaires/{exemplaire}', 'exemplaire')->whereNumber('exemplaire')->middleware('signed:relative')->name('exemplaire');
+    });
+    Route::get('/editions/{edition}', \App\Livewire\Compagnie\Edition\EditionShow::class)->whereNumber('edition')->name('editions.show');
+    Route::get('/journal-audit', \App\Livewire\Compagnie\Edition\JournalAudit::class)->name('journal-audit')->middleware('can.rbac:compagnie.audit.view');
 
     // ─── Ressources ───────────────────────────────────────────────────────
     Route::get('/gares', \App\Livewire\Compagnie\Compagnie\GareManager::class)->name('gares')->middleware('can.rbac:reseau.gare.view');

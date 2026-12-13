@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Colis\Colis;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Compagnie\Gare;
+use App\Models\Finance\Caisse;
 use App\Models\User;
 use App\Models\Ville\Ville;
 use App\Services\Colis\ColisService;
@@ -49,6 +50,7 @@ class ColisPieceTest extends TestCase
         $this->colis = Colis::create([
             'code' => 'BOB482913', 'code_retrait' => '123456', 'compagnie_id' => $this->compagnie->id,
             'gare_depart_id' => $gares[0], 'gare_arrivee_id' => $gares[1], 'user_id' => $this->agent->id, 'statut' => StatutColis::Arrive,
+            'caisse_id' => Caisse::create(['user_id' => $this->agent->id, 'compagnie_id' => $this->compagnie->id, 'montant_ouverture' => 0, 'statut' => 'ouverte', 'opened_at' => now()])->id,
             'expediteur_nom' => 'Awa', 'expediteur_telephone' => '22670000001', 'destinataire_nom' => 'Issa Traoré',
             'destinataire_telephone' => '22676000002', 'description' => 'Carton', 'montant' => 2500,
         ]);
@@ -140,6 +142,7 @@ class ColisPieceTest extends TestCase
     {
         app(ColisService::class)->remettre($this->colis, $this->agent, 'Issa', null, ['numero' => 'B1234567']);
         $embarqueur = User::factory()->avecRole('agent_embarquement')->create(['compagnie_id' => $this->compagnie->id]);
+        $embarqueur->syncGares([$this->colis->gare_arrivee_id]);
         $etranger = User::factory()->avecRole('compagnie_admin')->create(['compagnie_id' => Compagnie::factory()->create()->id]);
 
         $this->actingAs($embarqueur)->get(route('panel.compagnie.colis.show', $this->colis))->assertOk()->assertDontSee('B1234567');

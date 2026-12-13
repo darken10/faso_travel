@@ -8,14 +8,16 @@ enum StatutBordereauVersement: string
     case RecuFinance = 'recu_finance';
     case TransmisComptabilite = 'transmis_comptabilite';
     case Comptabilise = 'comptabilise';
+    case Rejete = 'rejete';
 
     public function label(): string
     {
         return match ($this) {
             self::Emis => 'Émis',
-            self::RecuFinance => 'Reçu par la finance',
+            self::RecuFinance => 'Validé par la finance',
             self::TransmisComptabilite => 'Transmis à la comptabilité',
             self::Comptabilise => 'Comptabilisé',
+            self::Rejete => 'Rejeté, à corriger',
         };
     }
 
@@ -26,6 +28,7 @@ enum StatutBordereauVersement: string
             self::RecuFinance => 'blue',
             self::TransmisComptabilite => 'purple',
             self::Comptabilise => 'green',
+            self::Rejete => 'red',
         };
     }
 }

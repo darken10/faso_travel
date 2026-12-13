@@ -2,6 +2,7 @@
 
 namespace App\Models\Finance;
 
+use App\Enums\CircuitVersement;
 use App\Enums\StatutBordereauVersement;
 use App\Models\Compagnie\Compagnie;
 use App\Models\User;
@@ -23,6 +24,13 @@ class BordereauVersement extends Model
         'montant_recu',
         'montant_comptabilise',
         'statut',
+        'circuit',
+        'version',
+        'recap_id',
+        'rejected_by_id',
+        'rejected_at',
+        'motif_rejet',
+        'corrected_at',
         'emitted_by_id',
         'received_by_id',
         'transmitted_by_id',
@@ -43,6 +51,8 @@ class BordereauVersement extends Model
     {
         return [
             'statut' => StatutBordereauVersement::class,
+            'circuit' => CircuitVersement::class,
+            'version' => 'integer',
             'montant_attendu' => 'integer',
             'montant_declare' => 'integer',
             'montant_recu' => 'integer',
@@ -51,6 +61,8 @@ class BordereauVersement extends Model
             'received_at' => 'datetime',
             'transmitted_at' => 'datetime',
             'accounted_at' => 'datetime',
+            'rejected_at' => 'datetime',
+            'corrected_at' => 'datetime',
         ];
     }
 
@@ -93,6 +105,16 @@ class BordereauVersement extends Model
         return $this->belongsTo(User::class, 'accounted_by_id');
     }
 
+    public function rejeteur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by_id');
+    }
+
+    public function recap(): BelongsTo
+    {
+        return $this->belongsTo(BordereauRecap::class, 'recap_id');
+    }
+
     public function recette(): BelongsTo
     {
         return $this->belongsTo(Recette::class);
@@ -105,6 +127,34 @@ class BordereauVersement extends Model
 
     public function ecartComptabilite(): ?int
     {
-        return $this->montant_comptabilise === null ? null : $this->montant_comptabilise - $this->montant_recu;
+        return $this->montant_comptabilise === null ? null : $this->montant_comptabilise - ($this->montant_recu ?? $this->montant_declare);
+    }
+
+    /** Le versement va droit à la comptabilité, sans passer par un agent financier. */
+    public function estDirect(): bool
+    {
+        return $this->circuit === CircuitVersement::Direct;
+    }
+
+    /** La comptabilité peut se prononcer sur ce bordereau, hors récapitulatif. */
+    public function attendComptabilite(): bool
+    {
+        return $this->recap_id === null && (
+            $this->statut === StatutBordereauVersement::TransmisComptabilite
+            || ($this->estDirect() && $this->statut === StatutBordereauVersement::Emis)
+        );
+    }
+
+    /** La finance peut encore valider, corriger ou rejeter ce bordereau. */
+    public function attendFinance(): bool
+    {
+        return ! $this->estDirect() && $this->recap_id === null
+            && in_array($this->statut, [StatutBordereauVersement::Emis, StatutBordereauVersement::RecuFinance], true);
+    }
+
+    /** Permission de celui qui valide ou rejette ce bordereau à son étape actuelle. */
+    public function permissionDecision(): string
+    {
+        return $this->attendFinance() ? 'caisse.bordereau.receive' : 'caisse.bordereau.account';
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Divers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket\Ticket;
+use App\Support\Espaces;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Application;
@@ -27,8 +28,13 @@ class NotificationsController extends Controller
 
      function showNotification($notificationId): RedirectResponse
     {
-        $notification = \Auth::user()->notifications()->whereId($notificationId)->get()->last();
+        $notification = \Auth::user()->notifications()->findOrFail($notificationId);
         $notification->markAsRead();
+
+        if (isset($notification->data['chemin_compagnie'])) {
+            return redirect(Espaces::url('compagnie', $notification->data['chemin_compagnie']));
+        }
+
         $ticket = Ticket::findOrFail($notification->data['ticket_id']);
         return to_route('ticket.show-ticket', $ticket);
     }

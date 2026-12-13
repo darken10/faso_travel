@@ -53,6 +53,7 @@ return [
         'modeles' => [
             'colis_arrive_destinataire' => env('NEXORA_MODELE_COLIS_DESTINATAIRE'),
             'colis_arrive_expediteur' => env('NEXORA_MODELE_COLIS_EXPEDITEUR'),
+            'document_transmis' => env('NEXORA_MODELE_DOCUMENT'),
         ],
     ],
 

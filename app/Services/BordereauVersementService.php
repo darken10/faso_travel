@@ -2,17 +2,34 @@
 
 namespace App\Services;
 
+use App\Enums\CircuitVersement;
+use App\Enums\CompagnieSettingKey;
 use App\Enums\StatutBordereauVersement;
 use App\Enums\StatutCaisse;
 use App\Models\Finance\BordereauVersement;
 use App\Models\Finance\Caisse;
 use App\Models\Finance\Recette;
 use App\Models\User;
+use App\Notifications\BordereauNotification;
+use App\Services\Audit\AuditLogger;
+use App\Services\Compagnie\CompagnieSettingService;
+use Closure;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Parcours d'un versement de caisse, du guichetier à la comptabilité.
+ *
+ * Selon le réglage de la compagnie, les espèces passent par un agent financier ou vont
+ * droit à la comptabilité. Chaque étape est journalisée ici, quel que soit l'écran.
+ */
 class BordereauVersementService
 {
+    public function __construct(
+        private readonly AuditLogger $journal,
+        private readonly CompagnieSettingService $reglages,
+    ) {}
+
     public function emettre(Caisse $caisse, User $emetteur, ?string $note = null): BordereauVersement
     {
         if ($caisse->statut !== StatutCaisse::Fermee) {
@@ -27,7 +44,7 @@ class BordereauVersementService
             throw new DomainException('Le montant de fermeture doit être renseigné avant l’émission du bordereau.');
         }
 
-        return DB::transaction(function () use ($caisse, $emetteur, $note): BordereauVersement {
+        $bordereau = DB::transaction(function () use ($caisse, $emetteur, $note): BordereauVersement {
             $caisseVerrouillee = Caisse::query()->lockForUpdate()->findOrFail($caisse->id);
             $existant = BordereauVersement::query()
                 ->where('caisse_id', $caisseVerrouillee->id)
@@ -44,6 +61,7 @@ class BordereauVersementService
                 'montant_attendu' => $caisseVerrouillee->montant_attendu ?? $caisseVerrouillee->calculerMontantAttendu(),
                 'montant_declare' => $caisseVerrouillee->montant_fermeture,
                 'statut' => StatutBordereauVersement::Emis,
+                'circuit' => $this->reglages->get($caisseVerrouillee->compagnie_id, CompagnieSettingKey::CIRCUIT_VERSEMENT),
                 'emitted_by_id' => $emetteur->id,
                 'emitted_at' => now(),
                 'note_emission' => $note,
@@ -53,104 +71,155 @@ class BordereauVersementService
                 'numero' => sprintf('BV-%s-%06d', now()->format('Ymd'), $bordereau->id),
             ]);
 
-            return $bordereau->refresh();
+            return $bordereau;
         });
+
+        if ($bordereau->wasRecentlyCreated) {
+            $this->journal->log('caisse.bordereau.emit', $bordereau, [], $bordereau->attributesToArray(), $note);
+        }
+
+        return $bordereau->refresh();
     }
 
+    /** L'agent financier a compté les espèces. Il peut corriger son compte tant que rien n'est transmis. */
     public function prendreEnCharge(BordereauVersement $bordereau, User $finance, int $montantRecu, ?string $note = null): BordereauVersement
     {
         if ($montantRecu < 0) {
             throw new DomainException('Le montant reçu ne peut pas être négatif.');
         }
 
-        return DB::transaction(function () use ($bordereau, $finance, $montantRecu, $note): BordereauVersement {
-            $bordereau = BordereauVersement::query()->lockForUpdate()->findOrFail($bordereau->id);
-            $this->assertMemeCompagnie($bordereau, $finance);
-
-            if ($bordereau->statut !== StatutBordereauVersement::Emis) {
-                throw new DomainException('Seul un bordereau émis peut être pris en charge.');
+        return $this->faireAvancer($bordereau, $finance, 'caisse.bordereau.receive', $note, function (BordereauVersement $b) use ($finance, $montantRecu, $note): void {
+            if (! $b->attendFinance()) {
+                throw new DomainException('Ce bordereau n’attend pas de validation de la finance.');
             }
 
-            if ((int) $bordereau->emitted_by_id === (int) $finance->id) {
+            if ((int) $b->emitted_by_id === (int) $finance->id) {
                 throw new DomainException('Le vendeur ne peut pas réceptionner son propre versement.');
             }
 
-            if ($montantRecu !== $bordereau->montant_declare && blank($note)) {
+            if ($montantRecu !== $b->montant_declare && blank($note)) {
                 throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté à la réception.');
             }
 
-            $bordereau->update([
+            $b->update([
                 'montant_recu' => $montantRecu,
                 'received_by_id' => $finance->id,
                 'received_at' => now(),
                 'note_reception' => $note,
                 'statut' => StatutBordereauVersement::RecuFinance,
             ]);
-
-            return $bordereau->refresh();
         });
     }
 
-    public function transmettreComptabilite(BordereauVersement $bordereau, User $finance, ?string $reference, ?string $note = null): BordereauVersement
+    /** Renvoie le bordereau au guichetier, qui le corrige et le présente de nouveau. */
+    public function rejeter(BordereauVersement $bordereau, User $auteur, string $motif): BordereauVersement
     {
-        return DB::transaction(function () use ($bordereau, $finance, $reference, $note): BordereauVersement {
-            $bordereau = BordereauVersement::query()->lockForUpdate()->findOrFail($bordereau->id);
-            $this->assertMemeCompagnie($bordereau, $finance);
+        if (mb_strlen(trim($motif)) < 5) {
+            throw new DomainException('Indiquez au guichetier ce qu’il doit corriger.');
+        }
 
-            if ($bordereau->statut !== StatutBordereauVersement::RecuFinance) {
-                throw new DomainException('Seul un bordereau reçu par la finance peut être transmis à la comptabilité.');
+        $bordereau = $this->faireAvancer($bordereau, $auteur, 'caisse.bordereau.reject', $motif, function (BordereauVersement $b) use ($auteur, $motif): void {
+            if (! $b->attendFinance() && ! $b->attendComptabilite()) {
+                throw new DomainException('Ce bordereau ne peut plus être rejeté.');
             }
 
-            if ((int) $bordereau->received_by_id !== (int) $finance->id) {
-                throw new DomainException('Seul le financier qui a reçu le versement peut le transmettre.');
+            if ((int) $b->emitted_by_id === (int) $auteur->id) {
+                throw new DomainException('Le vendeur ne peut pas rejeter son propre versement.');
             }
 
-            $bordereau->update([
-                'transmitted_by_id' => $finance->id,
-                'transmitted_at' => now(),
-                'reference_comptable' => $reference,
-                'note_transmission' => $note,
-                'statut' => StatutBordereauVersement::TransmisComptabilite,
+            $b->update([
+                'statut' => StatutBordereauVersement::Rejete,
+                'rejected_by_id' => $auteur->id,
+                'rejected_at' => now(),
+                'motif_rejet' => trim($motif),
+                'montant_recu' => null,
+                'received_by_id' => null,
+                'received_at' => null,
+                'note_reception' => null,
+                'transmitted_by_id' => null,
+                'transmitted_at' => null,
             ]);
-
-            return $bordereau->refresh();
         });
+
+        $bordereau->emetteur?->notify(new BordereauNotification(
+            'Bordereau à corriger',
+            "Le bordereau {$bordereau->numero} a été rejeté : {$bordereau->motif_rejet}",
+            'bordereaux-versement/'.$bordereau->id,
+        ));
+
+        return $bordereau;
     }
 
+    /** Correction par le guichetier. La nouvelle version est un nouveau document, avec son propre original. */
+    public function corriger(BordereauVersement $bordereau, User $emetteur, int $montantDeclare, string $note): BordereauVersement
+    {
+        if ($montantDeclare < 0) {
+            throw new DomainException('Le montant déclaré ne peut pas être négatif.');
+        }
+
+        if (mb_strlen(trim($note)) < 5) {
+            throw new DomainException('Expliquez ce que vous avez corrigé.');
+        }
+
+        $bordereau = $this->faireAvancer($bordereau, $emetteur, 'caisse.bordereau.correct', $note, function (BordereauVersement $b) use ($emetteur, $montantDeclare, $note): void {
+            if ($b->statut !== StatutBordereauVersement::Rejete) {
+                throw new DomainException('Seul un bordereau rejeté peut être corrigé.');
+            }
+
+            if ((int) $b->emitted_by_id !== (int) $emetteur->id) {
+                throw new DomainException('Seul le guichetier qui a émis ce bordereau peut le corriger.');
+            }
+
+            $b->update([
+                'statut' => StatutBordereauVersement::Emis,
+                'version' => $b->version + 1,
+                'montant_declare' => $montantDeclare,
+                'note_emission' => trim($note),
+                'corrected_at' => now(),
+            ]);
+        });
+
+        $bordereau->rejeteur?->notify(new BordereauNotification(
+            'Bordereau corrigé',
+            "{$emetteur->name} a corrigé le bordereau {$bordereau->numero}.",
+            'bordereaux-versement/'.$bordereau->id,
+        ));
+
+        return $bordereau;
+    }
+
+    /** Comptabilise un bordereau présenté seul, hors récapitulatif. */
     public function comptabiliser(BordereauVersement $bordereau, User $comptable, int $montantComptabilise, ?string $note = null): BordereauVersement
     {
         if ($montantComptabilise < 0) {
             throw new DomainException('Le montant comptabilisé ne peut pas être négatif.');
         }
 
-        return DB::transaction(function () use ($bordereau, $comptable, $montantComptabilise, $note): BordereauVersement {
-            $bordereau = BordereauVersement::query()->lockForUpdate()->findOrFail($bordereau->id);
-            $this->assertMemeCompagnie($bordereau, $comptable);
-
-            if ($bordereau->statut !== StatutBordereauVersement::TransmisComptabilite) {
-                throw new DomainException('Seul un bordereau transmis à la comptabilité peut être comptabilisé.');
+        return $this->faireAvancer($bordereau, $comptable, 'caisse.bordereau.account', $note, function (BordereauVersement $b) use ($comptable, $montantComptabilise, $note): void {
+            if (! $b->attendComptabilite()) {
+                throw new DomainException('Ce bordereau n’attend pas la comptabilité.');
             }
 
-            if ((int) $bordereau->received_by_id === (int) $comptable->id) {
-                throw new DomainException('Le financier qui a réceptionné le versement ne peut pas le comptabiliser.');
+            if (in_array((int) $comptable->id, [(int) $b->received_by_id, (int) $b->emitted_by_id], true)) {
+                throw new DomainException('Celui qui a versé ou réceptionné les espèces ne peut pas les comptabiliser.');
             }
 
-            if ($montantComptabilise !== $bordereau->montant_recu && blank($note)) {
+            if ($montantComptabilise !== ($b->montant_recu ?? $b->montant_declare) && blank($note)) {
                 throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté en comptabilité.');
             }
 
             $recette = Recette::create([
-                'compagnie_id' => $bordereau->compagnie_id,
-                'libelle' => 'Versement de caisse '.$bordereau->numero,
+                'compagnie_id' => $b->compagnie_id,
+                'libelle' => 'Versement de caisse '.$b->numero,
                 'montant' => $montantComptabilise,
                 'date_recette' => now()->toDateString(),
                 'source' => 'Versement de caisse',
-                'reference' => $bordereau->reference_comptable ?? $bordereau->numero,
+                'reference' => $b->reference_comptable ?? $b->numero,
                 'note' => $note,
                 'user_id' => $comptable->id,
             ]);
 
-            $bordereau->update([
+            $b->update([
                 'montant_comptabilise' => $montantComptabilise,
                 'accounted_by_id' => $comptable->id,
                 'accounted_at' => now(),
@@ -158,15 +227,27 @@ class BordereauVersementService
                 'recette_id' => $recette->id,
                 'statut' => StatutBordereauVersement::Comptabilise,
             ]);
-
-            return $bordereau->refresh();
         });
     }
 
-    private function assertMemeCompagnie(BordereauVersement $bordereau, User $user): void
+    /** @param Closure(BordereauVersement): void $etape */
+    private function faireAvancer(BordereauVersement $bordereau, User $auteur, string $action, ?string $motif, Closure $etape): BordereauVersement
     {
-        if ((int) $bordereau->compagnie_id !== (int) $user->compagnie_id) {
-            throw new DomainException('Ce bordereau ne relève pas de votre compagnie.');
-        }
+        [$bordereau, $avant] = DB::transaction(function () use ($bordereau, $auteur, $etape): array {
+            $b = BordereauVersement::query()->lockForUpdate()->findOrFail($bordereau->id);
+
+            if ((int) $b->compagnie_id !== (int) $auteur->compagnie_id) {
+                throw new DomainException('Ce bordereau ne relève pas de votre compagnie.');
+            }
+
+            $avant = $b->attributesToArray();
+            $etape($b);
+
+            return [$b->refresh(), $avant];
+        });
+
+        $this->journal->logModification($action, $bordereau, $avant, $motif ?: null);
+
+        return $bordereau;
     }
 }

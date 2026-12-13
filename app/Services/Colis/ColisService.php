@@ -143,7 +143,7 @@ class ColisService
         }
 
         $colis = $this->avancer($colis, $agent, [StatutColis::Arrive], StatutColis::Retire,
-            function (Colis $colis) use ($agent, $retirePar, $code, $piece): void {
+            function (Colis $colis) use ($agent, $retirePar, $code, $piece, $numero): void {
                 $this->exigerGare($agent, $colis->gare_arrivee_id, 'Ce colis se retire à '.$colis->gareArrivee?->name.'.');
 
                 if (trim((string) $code) !== '') {

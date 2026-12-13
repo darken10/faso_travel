@@ -51,6 +51,7 @@ enum CompagnieSettingKey: string
     case EXPIRATION_PAIEMENT_MINUTES = 'expiration_paiement_minutes';
     case FRAIS_SERVICE             = 'frais_service';
     case FRAIS_SERVICE_TYPE        = 'frais_service_type';
+    case CIRCUIT_VERSEMENT         = 'circuit_versement';
 
     // ── Tickets ─────────────────────────────────────────────────────────────
     case QR_CODE_OBLIGATOIRE       = 'qr_code_obligatoire';
@@ -295,6 +296,15 @@ enum CompagnieSettingKey: string
                 'Mode de calcul des frais', 'fixe',
                 options: ['fixe' => 'Montant fixe', 'pourcentage' => 'Pourcentage du billet'],
                 public: true,
+            ),
+            self::CIRCUIT_VERSEMENT => $this->make(
+                CompagnieSettingType::Select, CompagnieSettingGroup::Paiement,
+                'Circuit des bordereaux de versement', 'finance',
+                help: 'Qui reçoit les espèces du guichetier. Le changement vaut pour les prochains bordereaux.',
+                options: [
+                    'finance' => 'Guichetier, puis agent financier, puis comptabilité',
+                    'direct' => 'Guichetier, puis directement la comptabilité',
+                ],
             ),
 
             // ── Tickets ──────────────────────────────────────────────────────

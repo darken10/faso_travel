@@ -8,10 +8,11 @@ use App\Models\Ticket\Ticket;
 use App\Models\User;
 use App\Models\Voyage\Voyage;
 use App\Models\Voyage\VoyageInstance;
+use App\Editions\EditionRapport;
+use App\Services\Edition\EditionService;
 use App\Services\Report\ReportService;
 use App\Mail\RapportMail;
 use App\Services\Ticket\TicketCommandService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -186,10 +187,9 @@ class RapportActiviteTest extends TestCase
 
         // SendReports enveloppe la génération dans un try/catch : une erreur de
         // template y passerait inaperçue. On rend donc la vue directement.
-        $pdf = Pdf::loadView('exports.rapport', [
-            'data'      => $this->rapportDuJour(),
-            'compagnie' => $this->compagnie,
-        ])->output();
+        $pdf = app(EditionService::class)->copieAutomatique(
+            new EditionRapport($this->compagnie, $this->rapportDuJour()), 'direction@example.test'
+        );
 
         $this->assertStringStartsWith('%PDF', $pdf);
     }
@@ -207,10 +207,9 @@ class RapportActiviteTest extends TestCase
 
     public function test_le_pdf_reste_leger(): void
     {
-        $pdf = Pdf::loadView('exports.rapport', [
-            'data'      => $this->rapportDuJour(),
-            'compagnie' => $this->compagnie,
-        ])->output();
+        $pdf = app(EditionService::class)->copieAutomatique(
+            new EditionRapport($this->compagnie, $this->rapportDuJour()), 'direction@example.test'
+        );
 
         // Sans police embarquée, un rapport sans logo tient largement sous 60 Ko.
         // Un dépassement signale le retour d'une police non « core PDF ».
@@ -223,10 +222,9 @@ class RapportActiviteTest extends TestCase
 
     public function test_le_document_nembarque_aucune_police(): void
     {
-        $pdf = Pdf::loadView('exports.rapport', [
-            'data'      => $this->rapportDuJour(),
-            'compagnie' => $this->compagnie,
-        ])->output();
+        $pdf = app(EditionService::class)->copieAutomatique(
+            new EditionRapport($this->compagnie, $this->rapportDuJour()), 'direction@example.test'
+        );
 
         $this->assertStringNotContainsString('FontFile', $pdf, 'Aucune police ne doit être embarquée.');
     }

@@ -44,6 +44,7 @@ class PermissionCatalogue
             ['name' => 'compagnie.profil.view', 'domaine' => 'compagnie', 'label' => 'Consulter le profil de la compagnie', 'scope' => 'compagnie'],
             ['name' => 'compagnie.profil.update', 'domaine' => 'compagnie', 'label' => 'Modifier le profil de la compagnie', 'scope' => 'compagnie'],
             ['name' => 'compagnie.parametres.view', 'domaine' => 'compagnie', 'label' => 'Consulter les paramètres', 'scope' => 'compagnie'],
+            ['name' => 'compagnie.audit.view', 'domaine' => 'compagnie', 'label' => 'Consulter le journal d\'audit', 'scope' => 'compagnie'],
             ['name' => 'compagnie.parametres.update', 'domaine' => 'compagnie', 'label' => 'Modifier les paramètres', 'scope' => 'compagnie'],
             ['name' => 'compagnie.parametres.updateAdvanced', 'domaine' => 'compagnie', 'label' => 'Modifier les paramètres sensibles', 'scope' => 'compagnie', 'is_sensitive' => true],
             ['name' => 'compagnie.parametres.reset', 'domaine' => 'compagnie', 'label' => 'Réinitialiser les paramètres', 'scope' => 'compagnie'],

@@ -7,7 +7,6 @@ use App\Enums\StatutColis;
 use App\Enums\TypePiece;
 use App\Exceptions\ColisException;
 use App\Models\Colis\Colis;
-use App\Models\Colis\ColisPiece;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Compagnie\CompagnieSettingService;
@@ -102,7 +101,7 @@ class ColisPieceService
             throw new ColisException('La photo s\'ajoute au moment de la remise.');
         }
 
-        $piece = ColisPiece::firstOrCreate(['colis_id' => $colis->id], ['type' => TypePiece::Cnib]);
+        $piece = $colis->piece()->firstOrCreate([], ['type' => TypePiece::Cnib]);
 
         foreach ($fichiers as $face => $fichier) {
             // La preuve enregistrée ne se remplace pas après coup.

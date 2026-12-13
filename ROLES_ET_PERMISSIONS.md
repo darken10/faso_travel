@@ -179,6 +179,7 @@ Colonnes : **DG** `compagnie_dg` · **ADM** `compagnie_admin` · **EXP** `exploi
 | Permission | DG | ADM | EXP | CGA | GUI | CCA | EMB | BAG | PRC | CPT | RH | COM | SAV | AUD | CHF |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 | `compagnie.dashboard.view` | ● | ● | ● | ◐ | ◐ | ● | — | — | ● | ● | ○ | ○ | ○ | ○ | — |
+| `compagnie.audit.view` | ● | ● | — | — | — | — | — | — | — | ● | — | — | — | ○ | — |
 | `compagnie.profil.view` | ● | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ● | ○ | ○ | ○ |
 | `compagnie.profil.update` | ● | ● | — | — | — | — | — | — | — | — | — | ◐ | — | — | — |
 | `compagnie.parametres.view` | ● | ● | ○ | ○ | — | ○ | — | — | ○ | ○ | ○ | — | — | ○ | — |

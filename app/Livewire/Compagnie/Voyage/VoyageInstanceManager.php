@@ -15,7 +15,6 @@ use App\Notifications\Ticket\TicketNotification;
 use App\Services\Voyage\VoyageInstanceService;
 use App\Traits\AutoriseLesActions;
 use App\Traits\ScopedToCompagnie;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -165,29 +164,6 @@ class VoyageInstanceManager extends Component
 
         $this->showGenModal = false;
         $this->dispatch('toast', type: 'success', message: "{$result['created']} instance(s) créée(s) · {$result['skipped']} déjà existante(s) ignorée(s)."
-        );
-    }
-
-    /** Manifeste d'embarquement PDF d'une seule instance. */
-    public function exportManifeste(string $id)
-    {
-        $this->autoriser('embarquement.manifeste.view');
-        $instance = VoyageInstance::with([
-            'voyage.trajet.depart', 'voyage.trajet.arriver', 'voyage.compagnie',
-            'care', 'chauffer', 'tickets.user', 'tickets.autre_personne',
-        ])
-            ->whereHas('voyage', fn ($q) => $q->where('compagnie_id', auth()->user()->compagnie_id))
-            ->findOrFail($id);
-
-        $passengers = $instance->tickets
-            ->filter(fn ($t) => $t->statut !== StatutTicket::Annuler)
-            ->sortBy('numero_chaise');
-
-        $pdf = Pdf::loadView('exports.manifeste', compact('instance', 'passengers'));
-
-        return response()->streamDownload(
-            fn () => print ($pdf->output()),
-            'manifeste-'.\Carbon\Carbon::parse($instance->date)->format('Y-m-d').'.pdf',
         );
     }
 

@@ -2,12 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Editions\EditionRapport;
 use App\Enums\UserRole;
 use App\Mail\RapportMail;
 use App\Models\Compagnie\Compagnie;
 use App\Models\User;
+use App\Services\Edition\EditionService;
 use App\Services\Report\ReportService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +20,7 @@ class SendReports extends Command
 
     protected $description = 'Envoie les rapports d\'activité par email aux gérants des compagnies';
 
-    public function handle(ReportService $reports): int
+    public function handle(ReportService $reports, EditionService $editions): int
     {
         $period = $this->argument('period');
         [$start, $end, $label, $slug] = $this->resolvePeriod($period);
@@ -44,14 +45,9 @@ class SendReports extends Command
 
 
             try {
-                $data = $reports->data($compagnie->id, $start, $end);
-
-                $pdf = Pdf::loadView('exports.rapport', [
-                    'data'        => $data,
-                    'compagnie'   => $compagnie,
-                    'logo'        => $reports->logoDataUri($compagnie),
-                    'periodLabel' => $slug,
-                ])->output();
+                $modele = new EditionRapport($compagnie, $reports->data($compagnie->id, $start, $end));
+                $data = $modele->chiffres();
+                $pdf = $editions->copieAutomatique($modele, implode(', ', $recipients));
 
                 // rapport-<type>-<date>.pdf, la date étant la fin de la période couverte.
                 $fileName = sprintf('rapport-%s-%s.pdf', $slug, $end->format('Y-m-d'));

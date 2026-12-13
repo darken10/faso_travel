@@ -55,10 +55,9 @@
     <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-5">
         <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">Exporter</h2>
         <div class="flex flex-wrap gap-3">
-            <button wire:click="exportRapportPdf" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50">
-                <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-                Rapport de synthèse (PDF)
-            </button>
+            @if(auth()->user()->peutOuObserve('finance.rapport.export'))
+                <x-edition.actions type="rapport" :parametres="['du' => $dateDebut, 'au' => $dateFin]" wire:key="edition-rapport-{{ $dateDebut }}-{{ $dateFin }}" />
+            @endif
             <button wire:click="exportPaiements" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50">
                 <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 Paiements / comptable (Excel)
@@ -66,11 +65,6 @@
             <button wire:click="exportTrajets" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50">
                 <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 Performance par trajet (Excel)
-            </button>
-            <button wire:click="envoyerEmail" wire:loading.attr="disabled" wire:target="envoyerEmail" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                <span wire:loading.remove wire:target="envoyerEmail">M'envoyer par email</span>
-                <span wire:loading wire:target="envoyerEmail">Envoi…</span>
             </button>
         </div>
     </div>

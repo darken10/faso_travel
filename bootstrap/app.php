@@ -61,7 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
                         'exception' => get_class($e),
                         'file' => $e->getFile(),
                         'line' => $e->getLine(),
-                        'trace' => $e->getTrace(),
+                        // Sans les arguments : un fichier envoyé n'est pas convertible en JSON.
+                        'trace' => array_map(fn (array $t): array => \Illuminate\Support\Arr::except($t, ['args']), $e->getTrace()),
                     ];
                 }
 
