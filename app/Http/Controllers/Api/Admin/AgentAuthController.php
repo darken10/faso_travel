@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
 use App\Rbac\ControleAcces;
+use App\Services\Auth\Identification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class AgentAuthController extends Controller
 {
@@ -26,7 +26,7 @@ class AgentAuthController extends Controller
      *
      * Payload : { "credential": "...", "password": "...", "device_id": "..." }
      */
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, Identification $identification): JsonResponse
     {
         $request->validate([
             'credential' => 'required|string',
@@ -34,21 +34,16 @@ class AgentAuthController extends Controller
             'device_id' => 'nullable|string|max:64',
         ]);
 
-        $credential = trim($request->input('credential'));
-        $field = filter_var($credential, FILTER_VALIDATE_EMAIL) ? 'email' : 'numero';
+        $user = $identification->verifier($request->input('credential'), $request->input('password'));
 
-        $user = User::where($field, $credential)
-            ->whereNotNull('compagnie_id')
-            ->first();
-
-        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
+        if (! $user || $user->compagnie_id === null) {
             return response()->json([
                 'success' => false,
                 'message' => 'Identifiants incorrects. Veuillez contacter votre administrateur.',
             ], 401);
         }
 
-        if (! $this->peutUtiliserApplicationAgent($user)) {
+        if ($user->estSuspendu() || ! $this->peutUtiliserApplicationAgent($user)) {
             return response()->json([
                 'success' => false,
                 'message' => "Ce compte n'est pas autorisé à utiliser l'application agent.",
@@ -108,7 +103,7 @@ class AgentAuthController extends Controller
 
         // Le renouvellement revérifie l'habilitation : un agent muté au guichet garde
         // sinon un accès à l'application de quai pendant trente jours.
-        if (! $this->peutUtiliserApplicationAgent($user)) {
+        if ($user->estSuspendu() || ! $this->peutUtiliserApplicationAgent($user)) {
             return response()->json([
                 'success' => false,
                 'message' => "Ce compte n'est plus autorisé à utiliser l'application agent.",

@@ -84,7 +84,7 @@
                     </a>
                 @else
                     <a href="{{ route('login') }}" :class="scrolled ? 'text-gray-700 hover:text-gray-900' : 'text-white/80 hover:text-white'" class="text-sm font-medium transition-colors">Connexion</a>
-                    <a href="{{ route('auth.register.step1') }}" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm">
+                    <a href="{{ route('register') }}" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors shadow-sm">
                         Inscription gratuite
                     </a>
                 @endauth
@@ -113,7 +113,7 @@
                     <a href="{{ route('voyage.index') }}" class="w-full text-center bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">Mes voyages</a>
                 @else
                     <a href="{{ route('login') }}" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Se connecter</a>
-                    <a href="{{ route('auth.register.step1') }}" class="w-full text-center bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">Inscription gratuite</a>
+                    <a href="{{ route('register') }}" class="w-full text-center bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors">Inscription gratuite</a>
                 @endauth
             </div>
         </div>
@@ -507,7 +507,7 @@
                     </ul>
 
                     <div class="flex flex-col sm:flex-row gap-3">
-                        <a href="{{ route('auth.register.step1') }}" class="flex items-center justify-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition-colors shadow-md">
+                        <a href="{{ route('register') }}" class="flex items-center justify-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-xl transition-colors shadow-md">
                             Commencer gratuitement
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
@@ -606,7 +606,7 @@
         <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4">Prêt à voyager ?</h2>
         <p class="text-gray-400 mb-8">Inscrivez-vous gratuitement et réservez votre premier ticket en moins de 2 minutes.</p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
-            <a href="{{ route('auth.register.step1') }}" class="px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-white font-bold rounded-xl transition-colors shadow-lg">
+            <a href="{{ route('register') }}" class="px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-white font-bold rounded-xl transition-colors shadow-lg">
                 Créer mon compte gratuit
             </a>
             <a href="{{ route('voyage.index') }}" class="px-8 py-3.5 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl transition-colors border border-white/10">
@@ -637,7 +637,7 @@
                     @auth
                     <li><a href="{{ route('ticket.myTickets') }}" class="hover:text-white transition-colors">Mes tickets</a></li>
                     @else
-                    <li><a href="{{ route('auth.register.step1') }}" class="hover:text-white transition-colors">Créer un compte</a></li>
+                    <li><a href="{{ route('register') }}" class="hover:text-white transition-colors">Créer un compte</a></li>
                     @endauth
                 </ul>
             </div>

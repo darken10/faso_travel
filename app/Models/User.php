@@ -113,6 +113,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->email_verified_at !== null || $this->phone_verified_at !== null;
     }
 
+    /** Compte bloqué ou suspendu par un administrateur : aucun accès, web ou application. */
+    public function estSuspendu(): bool
+    {
+        return in_array($this->statut, [StatutUser::Bloquer, StatutUser::Suspendre], true);
+    }
+
     /**
      * Accesseur exposé dans l'API : { ..., "is_verified": true }
      */

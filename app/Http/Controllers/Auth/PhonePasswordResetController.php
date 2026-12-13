@@ -2,111 +2,101 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\OtpChannelType;
 use App\Http\Controllers\Controller;
-use App\Models\PhoneOtp;
-use App\Models\User;
-use App\Services\Auth\OtpService;
+use App\Services\Auth\AuthService;
+use App\Services\Auth\Identification;
+use App\Support\Espaces;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\View\View;
+use Throwable;
 
+/** Mot de passe oublié : un code part par SMS ou WhatsApp, puis le client en choisit un nouveau. */
 class PhonePasswordResetController extends Controller
 {
-    public function __construct(private readonly OtpService $otp) {}
+    public function __construct(private readonly AuthService $auth, private readonly Identification $identification) {}
 
-    // GET /mot-de-passe-oublie/telephone
-    public function showPhoneForm()
+    public function showPhoneForm(): View
     {
         return view('auth.forgot-password-phone');
     }
 
-    // POST /mot-de-passe-oublie/telephone
-    public function sendOtp(Request $request)
+    public function sendOtp(Request $request): RedirectResponse
     {
-        $request->validate([
-            'phone'   => ['required', 'string', 'regex:/^[0-9]{8,15}$/'],
+        $donnees = $request->validate([
+            'phone' => ['required', 'string', 'max:25', 'regex:/^\+?[0-9 ]{8,}$/'],
             'channel' => ['required', 'in:sms,whatsapp'],
         ], [
             'phone.required' => 'Le numéro de téléphone est requis.',
-            'phone.regex'    => 'Numéro invalide (8 à 15 chiffres, sans espaces).',
-            'channel.in'     => 'Canal invalide.',
+            'phone.regex' => 'Ce numéro n\'est pas valide.',
+            'channel.in' => 'Canal invalide.',
         ]);
 
-        $key = 'pwd-reset-otp.'.$request->ip();
-        if (RateLimiter::tooManyAttempts($key, 3)) {
-            $seconds = RateLimiter::availableIn($key);
-            return back()->withErrors(['phone' => "Trop de tentatives. Réessayez dans {$seconds}s."]);
+        $cle = 'reset-tel:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($cle, 3)) {
+            return back()->withInput()->withErrors(['phone' => 'Trop de demandes. Réessayez dans '.RateLimiter::availableIn($cle).' secondes.']);
         }
-        RateLimiter::hit($key, 300);
+        RateLimiter::hit($cle, 300);
 
-        $phone = $request->phone;
-        $user  = User::where('numero', (int) $phone)->first();
+        $user = $this->identification->trouver($donnees['phone']);
+        if ($user && ! $user->estSuspendu()) {
+            try {
+                $this->auth->sendPasswordResetOtp($user, OtpChannelType::from($donnees['channel']));
+            } catch (Throwable $e) {
+                Log::error('Code de réinitialisation non envoyé', ['user_id' => $user->id, 'erreur' => $e->getMessage()]);
 
-        if (!$user) {
-            return back()->withErrors(['phone' => 'Aucun compte associé à ce numéro.'])->withInput();
+                return back()->withInput()->withErrors(['phone' => 'Le code n\'a pas pu être envoyé. Essayez l\'autre canal ou réessayez plus tard.']);
+            }
         }
 
-        $this->otp->send($phone, $request->channel);
+        $request->session()->put(['reset_telephone' => $donnees['phone'], 'reset_canal' => $donnees['channel']]);
 
-        session(['pwd_reset_phone' => $phone, 'pwd_reset_channel' => $request->channel]);
-
+        // Même réponse que le compte existe ou non : la page ne sert pas à tester des numéros.
         return redirect()->route('password.phone.verify-form')
-            ->with('status', 'Code envoyé ! Vérifiez votre téléphone.');
+            ->with('status', 'Si un compte utilise ce numéro, un code vient d\'y être envoyé.');
     }
 
-    // GET /mot-de-passe-oublie/telephone/verifier
-    public function showResetForm(Request $request)
+    public function showResetForm(Request $request): View|RedirectResponse
     {
-        if (!session('pwd_reset_phone')) {
+        if (! $request->session()->has('reset_telephone')) {
             return redirect()->route('password.phone.form');
         }
 
         return view('auth.reset-password-phone', [
-            'phone'      => session('pwd_reset_phone'),
-            'channel'    => session('pwd_reset_channel', 'sms'),
-            'simulation' => config('app.env') !== 'production' ? session('otp_simulation_code') : null,
+            'phone' => $request->session()->get('reset_telephone'),
+            'channel' => $request->session()->get('reset_canal'),
         ]);
     }
 
-    // POST /mot-de-passe-oublie/telephone/verifier
-    public function reset(Request $request)
+    public function reset(Request $request): RedirectResponse
     {
-        $request->validate([
-            'code'                  => ['required', 'string', 'size:6', 'regex:/^[0-9]+$/'],
-            'password'              => ['required', 'string', 'min:8', 'confirmed'],
+        $donnees = $request->validate([
+            'code' => ['required', 'digits:6'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ], [
-            'code.required'         => 'Veuillez saisir le code reçu.',
-            'code.size'             => 'Le code doit contenir exactement 6 chiffres.',
-            'code.regex'            => 'Le code ne doit contenir que des chiffres.',
-            'password.required'     => 'Le nouveau mot de passe est requis.',
-            'password.min'          => 'Le mot de passe doit contenir au moins 8 caractères.',
-            'password.confirmed'    => 'Les mots de passe ne correspondent pas.',
+            'code.required' => 'Saisissez le code reçu.',
+            'code.digits' => 'Le code a six chiffres.',
+            'password.required' => 'Le nouveau mot de passe est requis.',
+            'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+            'password.confirmed' => 'Les mots de passe ne correspondent pas.',
         ]);
 
-        $phone = session('pwd_reset_phone');
-        if (!$phone) {
+        $telephone = $request->session()->get('reset_telephone');
+        if (! $telephone) {
             return redirect()->route('password.phone.form');
         }
 
-        $key = 'pwd-reset-verify.'.$request->ip();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            return back()->withErrors(['code' => 'Trop de tentatives incorrectes. Réessayez plus tard.']);
+        $user = $this->identification->trouver($telephone);
+        if (! $user || ! $this->auth->resetPasswordWithOtp($user, $donnees['code'], $donnees['password'])) {
+            return back()->withErrors(['code' => 'Code incorrect ou expiré. Après cinq erreurs, demandez un nouveau code.']);
         }
 
-        if (!PhoneOtp::consume($phone, $request->code)) {
-            RateLimiter::hit($key, 300);
-            return back()->withErrors(['code' => 'Code incorrect ou expiré.'])->withInput(['code' => '']);
-        }
+        $request->session()->forget(['reset_telephone', 'reset_canal']);
 
-        RateLimiter::clear($key);
-
-        $user = User::where('numero', (int) $phone)->firstOrFail();
-        $user->forceFill(['password' => Hash::make($request->password)])->save();
-
-        session()->forget(['pwd_reset_phone', 'pwd_reset_channel', 'otp_simulation_code']);
-
-        $scheme = str_starts_with(config('app.url'), 'https') ? 'https' : 'http';
-        return redirect($scheme.'://app.'.config('app.domain').'/login')
-            ->with('status', 'Mot de passe réinitialisé avec succès. Vous pouvez vous connecter.');
+        return redirect(Espaces::url('app', '/login'))
+            ->with('status', 'Mot de passe réinitialisé. Vous pouvez vous connecter.');
     }
 }

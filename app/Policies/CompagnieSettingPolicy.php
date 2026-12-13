@@ -42,11 +42,16 @@ class CompagnieSettingPolicy
             || $user->hasPermission('compagnie.parametres.update', $compagnie);
     }
 
-    /** Modification des paramètres avancés (commission, maintenance, plafonds). */
+    /**
+     * Modification des paramètres avancés (commission, maintenance, plafonds).
+     *
+     * Jamais un compte de compagnie, même directeur : il fixerait lui-même la commission
+     * que LIPTRA prélève sur ses ventes.
+     */
     public function updateAdvanced(User $user): bool
     {
         return $this->isPlatformAdmin($user)
-            || $user->hasPermission('compagnie.parametres.updateAdvanced');
+            || ($user->compagnie_id === null && $user->hasPermission('compagnie.parametres.updateAdvanced'));
     }
 
     /** Remise à zéro d'un groupe ou de l'ensemble du paramétrage. */

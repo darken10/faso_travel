@@ -32,5 +32,13 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Figés ici : le résultat des tests ne doit pas dépendre du .env de la machine. -->
+        <env name="APP_URL" value="http://app.liptra.test"/>
+        <env name="APP_DOMAIN" value="liptra.test"/>
+        <!-- Contrôle strict, comme en production : un compte de test reçoit un vrai rôle. -->
+        <env name="RBAC_ENFORCE" value="true"/>
+        <!-- Aucun SMS ni WhatsApp réel ne doit partir d'un test. -->
+        <env name="NEXORA_URL" value=""/>
+        <env name="NEXORA_API_KEY" value=""/>
     </php>
 </phpunit>

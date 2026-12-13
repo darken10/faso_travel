@@ -8,6 +8,7 @@ use App\Exceptions\ColisException;
 use App\Models\Colis\Colis;
 use App\Models\Voyage\VoyageInstance;
 use App\Services\Colis\ColisMessageService;
+use App\Services\Colis\ColisPieceService;
 use App\Services\Colis\ColisService;
 use App\Traits\AutoriseLesActions;
 use Closure;
@@ -16,11 +17,18 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.compagnie-panel')]
 class ColisShow extends Component
 {
     use AutoriseLesActions;
+    use WithFileUploads;
+
+    private const PIECE_VIDE = [
+        'type' => 'cnib', 'numero' => '', 'nom' => '', 'prenoms' => '', 'date_naissance' => '',
+        'lieu_naissance' => '', 'date_delivrance' => '', 'date_expiration' => '',
+    ];
 
     #[Locked]
     public int $colisId;
@@ -31,7 +39,14 @@ class ColisShow extends Component
 
     public string $code_retrait = '';
 
-    public string $piece_identite = '';
+    /** @var array<string, string> */
+    public array $piece = self::PIECE_VIDE;
+
+    public bool $saisirPiece = false;
+
+    public $photo_recto = null;
+
+    public $photo_verso = null;
 
     public bool $sansCode = false;
 
@@ -59,19 +74,61 @@ class ColisShow extends Component
         $this->agir('colis.envoi.load', fn (Colis $c) => $service->receptionner($c, Auth::user()), 'Arrivée du colis enregistrée.');
     }
 
-    public function remettre(ColisService $service): void
+    public function remettre(ColisService $service, ColisPieceService $pieces): void
     {
+        $numeroExige = $this->sansCode || $pieces->obligatoire((int) Auth::user()->compagnie_id);
+
         $this->validate([
             'retire_par' => 'required|string|max:100',
             'code_retrait' => $this->sansCode ? 'nullable' : 'required|digits:6',
-            'piece_identite' => $this->sansCode ? 'required|string|min:4|max:100' : 'nullable',
-        ], ['required' => 'Ce champ est obligatoire.', 'digits' => 'Le code de retrait a six chiffres.']);
+            ...ColisPieceService::regles('piece'),
+            ...($numeroExige ? ['piece.numero' => ['required', 'string', 'min:4', 'max:30']] : []),
+            'photo_recto' => ColisPieceService::reglesPhoto(),
+            'photo_verso' => ColisPieceService::reglesPhoto(),
+        ], [
+            'required' => 'Ce champ est obligatoire.',
+            'digits' => 'Le code de retrait a six chiffres.',
+            'min' => 'Ce numéro est trop court.',
+            'before' => 'Cette date doit être passée.',
+            'before_or_equal' => 'Cette date doit être passée.',
+            'after' => 'L\'expiration doit suivre la délivrance.',
+            'date_format' => 'Date invalide.',
+            'mimes' => 'La photo doit être une image JPEG, PNG ou WebP.',
+            'photo_recto.max' => 'Cette photo dépasse 8 Mo.',
+            'photo_verso.max' => 'Cette photo dépasse 8 Mo.',
+        ]);
 
-        $this->agir('colis.envoi.deliver', fn (Colis $c) => $service->remettre(
+        $remis = $this->agir('colis.envoi.deliver', fn (Colis $c) => $service->remettre(
             $c, Auth::user(), $this->retire_par,
             $this->sansCode ? null : $this->code_retrait,
-            $this->sansCode ? $this->piece_identite : null,
+            $this->piece,
         ), 'Colis remis.');
+
+        if ($remis) {
+            $this->enregistrerPhotos($pieces);
+        }
+    }
+
+    public function retirerPhoto(string $face): void
+    {
+        abort_unless(in_array($face, ColisPieceService::FACES, true), 404);
+        $this->{'photo_'.$face}?->delete();
+        $this->reset('photo_'.$face);
+    }
+
+    /** Le colis est déjà remis : une photo refusée se signale, elle n'annule rien. */
+    private function enregistrerPhotos(ColisPieceService $pieces): void
+    {
+        try {
+            $pieces->ajouterPhotos($this->trouver($this->colisId), Auth::user(), $this->photo_recto, $this->photo_verso);
+        } catch (ColisException $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+        }
+
+        // Livewire garde le fichier reçu en clair jusqu'au lendemain.
+        $this->photo_recto?->delete();
+        $this->photo_verso?->delete();
+        $this->reset(['piece', 'photo_recto', 'photo_verso', 'saisirPiece']);
     }
 
     public function annuler(ColisService $service): void
@@ -107,7 +164,7 @@ class ColisShow extends Component
             return false;
         }
 
-        $this->reset(['voyage_instance_id', 'code_retrait', 'piece_identite', 'sansCode']);
+        $this->reset(['voyage_instance_id', 'code_retrait', 'sansCode']);
         $this->dispatch('toast', type: 'success', message: $succes);
 
         return true;
@@ -139,11 +196,15 @@ class ColisShow extends Component
 
     public function render()
     {
-        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance.care', 'user', 'evenements.user', 'messages']);
+        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance.care', 'user', 'evenements.user', 'messages', 'piece']);
+        $pieces = app(ColisPieceService::class);
 
         return view('livewire.compagnie.colis.colis-show', [
             'colis' => $colis,
             'departs' => $this->departsPossibles($colis),
+            'pieceObligatoire' => $pieces->obligatoire((int) $colis->compagnie_id),
+            'photoActive' => $pieces->photoActive((int) $colis->compagnie_id),
+            'peutRemettre' => Auth::user()->hasPermission('colis.envoi.deliver', $colis),
         ]);
     }
 }

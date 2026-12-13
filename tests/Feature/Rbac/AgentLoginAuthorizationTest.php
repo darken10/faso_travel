@@ -78,7 +78,7 @@ class AgentLoginAuthorizationTest extends TestCase
     public function test_un_compte_sans_abilite_d_embarquement_garde_un_jeton_complet(): void
     {
         config(['rbac.enforce' => false]);
-        $compte = $this->compte('comptable');
+        $compte = $this->compte('role_sans_droit');
 
         $this->login($compte)->assertOk();
 

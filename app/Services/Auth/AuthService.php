@@ -11,7 +11,6 @@ use App\DTOs\Auth\LoginDTO;
 use App\DTOs\Auth\RegisterDTO;
 use App\DTOs\Auth\VerifyOtpDTO;
 use App\DTOs\Auth\ResetPasswordDTO;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
@@ -29,7 +28,7 @@ class AuthService
 {
     private const OTP_TTL_MINUTES = 10;
 
-    public function __construct(private readonly OtpService $otp) {}
+    public function __construct(private readonly OtpService $otp, private readonly Identification $identification) {}
 
     public function register(RegisterDTO $dto): array
     {
@@ -42,8 +41,7 @@ class AuthService
             'sexe'               => $dto->sexe ?? SexeUser::Homme,
             'numero'             => $dto->numero,
             'numero_identifiant' => $dto->numero_identifiant ?? '+226',
-            'role'               => $dto->role ?? UserRole::User,
-            'compagnie_id'       => $dto->compagnie_id,
+            'role'               => UserRole::User,
         ]);
 
         // Envoi de l'OTP de vérification via le canal choisi (ou le canal par défaut).
@@ -94,32 +92,13 @@ class AuthService
 
     public function login(LoginDTO $dto): array
     {
-        if ($dto->email) {
-            // ── Connexion par email ─────────────────────────────────────────
-            if (!Auth::attempt(['email' => $dto->email, 'password' => $dto->password])) {
-                throw AuthenticationException::invalidCredentials();
-            }
-            $user = User::where('email', $dto->email)->firstOrFail();
-        } else {
-            // ── Connexion par numéro de téléphone ───────────────────────────
-            // Normalise le numéro : on ne garde que les chiffres puis on tente
-            // plusieurs formes (avec/sans indicatif +226)
-            $digits = preg_replace('/\D/', '', $dto->phone);
+        $user = $this->identification->verifier((string) ($dto->email ?: $dto->phone), $dto->password);
 
-            // Tente d'abord le numéro local (8 derniers chiffres si >8 chiffres)
-            $local  = strlen($digits) > 8 ? ltrim(substr($digits, -8), '0') : $digits;
-
-            $user = User::where('numero', $digits)
-                ->orWhere('numero', (int) $digits)
-                ->orWhere('numero', $local)
-                ->orWhere('numero', (int) $local)
-                ->first();
-
-            if (!$user || !Hash::check($dto->password, $user->password)) {
-                throw AuthenticationException::invalidCredentials();
-            }
-
-            Auth::login($user);
+        if (! $user) {
+            throw AuthenticationException::invalidCredentials();
+        }
+        if ($user->estSuspendu()) {
+            throw new AuthenticationException('Ce compte est suspendu. Contactez le support.', 401);
         }
 
         // Révocation des anciens tokens pour éviter l'accumulation
@@ -144,6 +123,10 @@ class AuthService
 
         /** @var User $user */
         $user = $tokenModel->tokenable;
+
+        if (! $user || $user->estSuspendu()) {
+            throw new AuthenticationException('Ce compte n\'a plus accès à l\'application.', 401);
+        }
 
         // Rotation : supprimer l'ancien refresh token + access tokens
         $tokenModel->delete();

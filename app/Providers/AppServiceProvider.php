@@ -50,6 +50,11 @@ class AppServiceProvider extends ServiceProvider
         // plafond global de config('sanctum.expiration') est desactive.
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
 
+        // Bloquer un compte coupe aussi ses applications, pas seulement le site.
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $jeton, bool $valide): bool => $valide && ! $jeton->tokenable?->estSuspendu()
+        );
+
         $this->registerPolicies();
         $this->registerGates();
         $this->registerPermissionGates();

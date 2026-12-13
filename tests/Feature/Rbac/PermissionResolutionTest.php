@@ -133,7 +133,7 @@ class PermissionResolutionTest extends TestCase
     {
         $root = User::factory()->create(['role' => UserRole::Root, 'compagnie_id' => null]);
 
-        $this->assertSame(0, Permission::count());
+        Permission::query()->delete();
         $this->assertTrue($root->isRoot());
         $this->assertTrue($root->hasPermission('finance.depense.approve'));
         $this->assertTrue($root->hasPermission('permission.totalement.inventee'));

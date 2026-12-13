@@ -48,8 +48,14 @@ class ConflitManagerTest extends TestCase
             'compagnie_id' => ($compagnie ?? $this->compagnie)->id,
             'role'         => UserRole::User,
         ]);
-        Role::firstOrCreate(['name' => $role->value], ['label' => $role->label()]);
-        $user->assignRole($role->value);
+        // Rôle historique, plus le gabarit que lui donne `rbac:migrate-roles`.
+        $user->assignRole($role->value, match ($role) {
+            CompanyRole::Admin => 'compagnie_admin',
+            CompanyRole::Agent => 'agent_embarquement',
+            CompanyRole::Caisse => 'guichetier',
+            CompanyRole::Comptabilite => 'comptable',
+            default => $role->value,
+        });
 
         return $user;
     }

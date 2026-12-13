@@ -22,7 +22,7 @@ class RouteSecurityTest extends TestCase
 
     public function test_create_all_voyages_requires_authentication(): void
     {
-        $this->get('/create-all-voyages-instances')->assertRedirect('/login');
+        $this->get(route('panel.admin.create-all-voyages-instances'))->assertRedirect('/login');
     }
 
     public function test_compagnie_endpoint_requires_compagnie_association(): void
@@ -31,17 +31,15 @@ class RouteSecurityTest extends TestCase
         $token = $user->createToken('test')->plainTextToken;
 
         $this->withHeaders(['Authorization' => 'Bearer ' . $token])
-            ->getJson('/api/ticket')
+            ->getJson('/api/compagnie/voyages')
             ->assertStatus(403);
     }
 
-    public function test_role_middleware_correctly_blocks_unauthorized_role(): void
+    public function test_un_client_n_atteint_pas_les_routes_d_administration(): void
     {
-        $user  = User::factory()->create(['role' => 'user']);
-        $token = $user->createToken('test')->plainTextToken;
+        $user = User::factory()->create();
 
-        // La route create-all-voyages-instances requiert le rôle admin
-        $this->actingAs($user)->get('/create-all-voyages-instances')->assertStatus(403);
+        $this->actingAs($user)->get(route('panel.admin.create-all-voyages-instances'))->assertStatus(403);
     }
 
     public function test_api_auth_routes_are_rate_limited(): void

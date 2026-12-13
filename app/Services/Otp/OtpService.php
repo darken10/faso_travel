@@ -17,6 +17,9 @@ class OtpService
 {
     private const TTL_MINUTES = 10;
 
+    /** Six chiffres se devinent : passé ce nombre d'erreurs, le code est détruit. */
+    private const ESSAIS = 5;
+
     public function __construct(private readonly OtpChannelManager $channels) {}
 
     /**
@@ -36,6 +39,7 @@ class OtpService
 
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
+        Cache::forget($this->cacheKey($user->id, $purpose).':essais');
         Cache::put(
             $this->cacheKey($user->id, $purpose),
             ['otp' => $otp, 'channel' => $channelType->value],
@@ -68,9 +72,20 @@ class OtpService
      */
     public function verify(User $user, string $otp, string $purpose): ?OtpChannelType
     {
-        $stored = Cache::get($this->cacheKey($user->id, $purpose));
+        $cle = $this->cacheKey($user->id, $purpose);
+        $stored = Cache::get($cle);
 
-        if (!$stored || !hash_equals($stored['otp'], $otp)) {
+        if (! $stored) {
+            return null;
+        }
+
+        if (! hash_equals($stored['otp'], $otp)) {
+            Cache::add($cle.':essais', 0, Carbon::now()->addMinutes(self::TTL_MINUTES));
+
+            if (Cache::increment($cle.':essais') >= self::ESSAIS) {
+                Cache::forget($cle);
+            }
+
             return null;
         }
 

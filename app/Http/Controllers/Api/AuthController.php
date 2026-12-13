@@ -20,12 +20,12 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|string|email|unique:users|max:255',
-            'phone'    => 'nullable|string|max:20',
+            'phone'    => 'nullable|integer|max:2147483647|unique:users,numero',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
         try {
-            $dto    = new RegisterDTO(...$validated);
+            $dto    = RegisterDTO::fromRequest(['numero' => $validated['phone'] ?? null] + $validated);
             $result = $this->authService->register($dto);
 
             return response()->json([

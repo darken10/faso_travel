@@ -183,7 +183,7 @@ Colonnes : **DG** `compagnie_dg` · **ADM** `compagnie_admin` · **EXP** `exploi
 | `compagnie.profil.update` | ● | ● | — | — | — | — | — | — | — | — | — | ◐ | — | — | — |
 | `compagnie.parametres.view` | ● | ● | ○ | ○ | — | ○ | — | — | ○ | ○ | ○ | — | — | ○ | — |
 | `compagnie.parametres.update` | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| `compagnie.parametres.updateAdvanced` | ● | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| `compagnie.parametres.updateAdvanced` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `compagnie.parametres.reset` | ● | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `compagnie.user.view` | ● | ● | ○ | ◐ | — | ○ | — | — | ○ | ○ | ● | — | — | ○ | — |
 | `compagnie.user.create` | ● | ● | — | — | — | — | — | — | — | — | ● | — | — | — | — |

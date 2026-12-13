@@ -1,7 +1,7 @@
 <?php
 
+use App\Support\Espaces;
 use App\Http\Controllers\Auth\AccountActivationController;
-use App\Http\Controllers\Auth\MyRegisterController;
 use App\Http\Controllers\Auth\PhonePasswordResetController;
 use App\Http\Controllers\Compagnie\CompagnieController;
 use App\Http\Controllers\Divers\ConditionConfidentialiteController;
@@ -22,19 +22,18 @@ $domain = config('app.domain', 'liptra.net');
 // ════════════════════════════════════════════════════════════════════════════
 
 // ─── Dashboard post-login : redirige selon le rôle ───────────────────────────
-Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified'])->group(function () use ($domain) {
-    Route::get('/dashboard', function () use ($domain) {
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', function () {
         $user = auth()->user();
-        $scheme = str_starts_with(config('app.url'), 'https') ? 'https' : 'http';
 
         if ($user->isPlatformUser()) {
-            return redirect($scheme.'://admin.'.$domain.'/');
+            return redirect(Espaces::url('admin'));
         }
         if ($user->compagnie_id) {
-            return redirect($scheme.'://compagnie.'.$domain.'/');
+            return redirect(Espaces::url('compagnie'));
         }
 
-        return redirect($scheme.'://app.'.$domain.'/');
+        return redirect(Espaces::url('app'));
     })->name('dashboard');
 });
 
@@ -137,15 +136,8 @@ Route::domain('app.'.$domain)->group(function () {
     Route::get('/about-us', [ConditionConfidentialiteController::class, 'about'])->name('divers.about-us');
     Route::get('/contact', [ConditionConfidentialiteController::class, 'contact'])->name('divers.contact');
 
-    // ─── Inscription multi-étapes ──────────────────────────────────────────
-    Route::prefix('/auth/register')->name('auth.register.')->controller(MyRegisterController::class)->group(function () {
-        Route::get('/step1', 'step1')->name('step1');
-        Route::get('/step2', 'step2')->name('step2');
-        Route::get('/step3', 'step3')->name('step3');
-        Route::post('/step1', 'post_step1')->name('post_step1');
-        Route::post('/step2', 'post_step2')->name('post_step2');
-        Route::post('/step3', 'post_step3')->name('post_step3');
-    });
+    // Ancienne inscription en trois étapes : remplacée par le formulaire unique.
+    Route::redirect('/auth/register/{etape?}', '/register');
 
     // ─── Reset mot de passe par téléphone (SMS / WhatsApp) ───────────────
     Route::prefix('/mot-de-passe-oublie/telephone')->name('password.phone.')->controller(PhonePasswordResetController::class)->group(function () {
@@ -218,6 +210,9 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
 
         return app(\App\Services\Colis\ColisPdfService::class)->document($colis)->stream('colis-'.$colis->code.'.pdf');
     })->whereNumber('colis')->name('colis.print')->middleware('can.rbac:colis.envoi.register');
+    Route::get('/colis/{colis}/piece/{face}', \App\Http\Controllers\Compagnie\PhotoPieceController::class)
+        ->whereNumber('colis')->whereIn('face', \App\Services\Colis\ColisPieceService::FACES)
+        ->name('colis.piece')->middleware('can.rbac:colis.envoi.deliver');
     Route::get('/caisse', \App\Livewire\Compagnie\Caisse\GestionCaisse::class)->name('caisse')->middleware('can.rbac:caisse.session.view.own');
     Route::get('/caisse/{caisse}', \App\Livewire\Compagnie\Caisse\DetailCaisse::class)->name('caisse.detail')->middleware('can.rbac:caisse.session.view.own');
     Route::get('/caisses-historique', \App\Livewire\Compagnie\Caisse\HistoriqueCaisses::class)->name('caisses-historique')->middleware('can.rbac:caisse.historique.view');

@@ -145,7 +145,6 @@ class RoleGabarits
                     'compagnie.gare.assignUser' => 'compagnie',
                     'compagnie.parametres.reset' => 'compagnie',
                     'compagnie.parametres.update' => 'compagnie',
-                    'compagnie.parametres.updateAdvanced' => 'compagnie',
                     'compagnie.parametres.view' => 'compagnie',
                     'compagnie.profil.update' => 'compagnie',
                     'compagnie.profil.view' => 'compagnie',

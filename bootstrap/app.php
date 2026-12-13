@@ -15,8 +15,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(\App\Http\Middleware\PreparerSession::class);
+        $middleware->web(
+            append: [\App\Http\Middleware\RefuserCompteSuspendu::class],
+            replace: [\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class => \App\Http\Middleware\VerifierOrigine::class],
+        );
+        // Changer son mot de passe ferme les sessions ouvertes sur les autres appareils.
+        $middleware->authenticateSessions();
+        // `connexion=1` suit une connexion réussie : revenir ici sans compte veut dire que
+        // le navigateur n'a pas gardé le cookie. On le dit, au lieu de réafficher la page.
+        $middleware->redirectGuestsTo(fn (Request $request): string => $request->query('connexion') ? '/login?session=cookies' : '/login');
         $middleware->alias([
-            'role' => \App\Http\Middleware\Role::class,
+            'verified' => \App\Http\Middleware\ExigerCompteVerifie::class,
             'requires.compagnie' => \App\Http\Middleware\RequiresCompagnie::class,
             'panel.admin' => \App\Http\Middleware\EnsureIsAdmin::class,
             'panel.compagnie' => \App\Http\Middleware\EnsureHasWebCompagnie::class,

@@ -97,7 +97,7 @@ class PorteeGareTest extends TestCase
 
     public function test_une_gare_d_une_autre_compagnie_ne_peut_pas_etre_affectee(): void
     {
-        $patron = User::factory()->create([
+        $patron = User::factory()->avecRole('compagnie_dg')->create([
             'compagnie_id' => $this->compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);
@@ -119,7 +119,7 @@ class PorteeGareTest extends TestCase
 
     public function test_une_gare_de_sa_compagnie_est_affectee(): void
     {
-        $patron = User::factory()->create([
+        $patron = User::factory()->avecRole('compagnie_dg')->create([
             'compagnie_id' => $this->compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);
@@ -144,7 +144,7 @@ class PorteeGareTest extends TestCase
 
     public function test_la_gare_principale_doit_faire_partie_des_affectations(): void
     {
-        $patron = User::factory()->create([
+        $patron = User::factory()->avecRole('compagnie_dg')->create([
             'compagnie_id' => $this->compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);

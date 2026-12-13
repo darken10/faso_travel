@@ -176,6 +176,10 @@ class AuditLoggerTest extends TestCase
             'embarquement.conflit.resolve',
             'finance.depense.delete',
             'finance.recette.delete',
+            'colis.envoi.cancel',
+            'caisse.bordereau.receive',
+            'caisse.bordereau.transfer',
+            'caisse.bordereau.account',
             'finance.remboursement.approve',
         ];
 

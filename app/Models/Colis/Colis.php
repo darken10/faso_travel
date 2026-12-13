@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Colis extends Model
 {
@@ -23,7 +24,7 @@ class Colis extends Model
     protected $fillable = [
         'code', 'compagnie_id', 'gare_depart_id', 'gare_arrivee_id', 'voyage_instance_id', 'caisse_id', 'user_id',
         'statut', 'expediteur_nom', 'expediteur_telephone', 'destinataire_nom', 'destinataire_telephone',
-        'description', 'poids', 'valeur_declaree', 'montant', 'code_retrait', 'retire_par', 'piece_identite',
+        'description', 'poids', 'valeur_declaree', 'montant', 'code_retrait', 'retire_par',
     ];
 
     /** Qui connaît le code de retrait peut emporter le colis. */
@@ -78,6 +79,11 @@ class Colis extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(ColisMessage::class)->orderBy('id');
+    }
+
+    public function piece(): HasOne
+    {
+        return $this->hasOne(ColisPiece::class);
     }
 
     public function scopeOfCompagnie(Builder $query, int $compagnieId): Builder

@@ -25,7 +25,7 @@ class AgentAuthTest extends TestCase
 
     private function agent(): User
     {
-        return User::factory()->create([
+        return User::factory()->avecRole('agent_embarquement')->create([
             'compagnie_id' => Compagnie::factory()->create()->id,
             'password'     => Hash::make(self::PASSWORD),
         ]);

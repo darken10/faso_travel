@@ -59,6 +59,10 @@ enum CompagnieSettingKey: string
     case IMPRESSION_AUTO_APRES_VENTE = 'impression_auto_apres_vente';
     case MENTIONS_LEGALES_TICKET   = 'mentions_legales_ticket';
 
+    // ── Colis ───────────────────────────────────────────────────────────────
+    case COLIS_PIECE_OBLIGATOIRE   = 'colis_piece_obligatoire';
+    case COLIS_PHOTO_PIECE         = 'colis_photo_piece';
+
     // ── Notifications ───────────────────────────────────────────────────────
     case NOTIF_SMS_ACTIVE          = 'notif_sms_active';
     case NOTIF_EMAIL_ACTIVE        = 'notif_email_active';
@@ -319,6 +323,18 @@ enum CompagnieSettingKey: string
                 'Mentions légales du ticket', '',
                 help: 'Texte imprimé en pied de ticket (conditions de transport, responsabilité…).',
                 rules: ['max:2000'],
+            ),
+
+            // ── Colis ────────────────────────────────────────────────────────
+            self::COLIS_PIECE_OBLIGATOIRE => $this->make(
+                CompagnieSettingType::Boolean, CompagnieSettingGroup::Colis,
+                'Pièce d\'identité obligatoire au retrait', false,
+                help: 'Le numéro de la pièce est demandé à chaque retrait, même avec le code. Désactivé, il n\'est exigé que si le client a perdu son code.',
+            ),
+            self::COLIS_PHOTO_PIECE => $this->make(
+                CompagnieSettingType::Boolean, CompagnieSettingGroup::Colis,
+                'Proposer de photographier la pièce', true,
+                help: 'Affiche un bouton facultatif pour prendre la CNIB en photo, recto et verso. Les photos sont chiffrées.',
             ),
 
             // ── Notifications ────────────────────────────────────────────────

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Colis\Colis;
 use App\Models\User;
 use App\Models\Voyage\VoyageInstance;
+use App\Services\Colis\ColisPieceService;
 use App\Services\Colis\ColisService;
 use App\Traits\ApiResponse;
 use Closure;
@@ -26,9 +27,16 @@ class ColisController extends Controller
 {
     use ApiResponse;
 
+    /** Champ interne => nom dans l'API. */
+    private const CHAMPS_IDENTITE = [
+        'type' => 'type', 'numero' => 'number', 'nom' => 'last_name', 'prenoms' => 'first_names',
+        'date_naissance' => 'birth_date', 'lieu_naissance' => 'birth_place',
+        'date_delivrance' => 'issued_at', 'date_expiration' => 'expires_at',
+    ];
+
     private const RELATIONS = ['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance'];
 
-    public function __construct(private readonly ColisService $service) {}
+    public function __construct(private readonly ColisService $service, private readonly ColisPieceService $pieces) {}
 
     /** Droits du compte sur les colis, et travail qui l'attend. Décide de l'affichage du menu. */
     public function summary(Request $request): JsonResponse
@@ -40,6 +48,8 @@ class ColisController extends Controller
             'can_view' => $acces,
             'can_load' => $agent->hasPermission('colis.envoi.load'),
             'can_deliver' => $agent->hasPermission('colis.envoi.deliver'),
+            'identity_required' => $this->pieces->obligatoire((int) $agent->compagnie_id),
+            'identity_photo' => $this->pieces->photoActive((int) $agent->compagnie_id),
             'to_load' => $acces ? $this->deLaGare($agent, StatutColis::Enregistre)->count() : 0,
             'in_transit' => $acces ? $this->deLaGare($agent, StatutColis::Embarque)->count() : 0,
             'to_deliver' => $acces ? $this->deLaGare($agent, StatutColis::Arrive)->count() : 0,
@@ -106,12 +116,43 @@ class ColisController extends Controller
         $donnees = $request->validate([
             'picked_up_by' => 'required|string|max:100',
             'pickup_code' => 'nullable|string|max:6',
-            'identity_document' => 'nullable|string|max:100',
+            'identity' => 'nullable|array',
+            ...$this->reglesIdentite(),
         ]);
+        $identite = $donnees['identity'] ?? [];
+        $piece = array_map(fn (string $champ) => $identite[$champ] ?? null, self::CHAMPS_IDENTITE);
 
         return $this->agir($request, $code, 'colis.envoi.deliver',
             fn (Colis $colis, User $agent): Colis => $this->service->remettre($colis, $agent, $donnees['picked_up_by'],
-                $donnees['pickup_code'] ?? null, $donnees['identity_document'] ?? null), 'Colis remis.');
+                $donnees['pickup_code'] ?? null, $piece), 'Colis remis.');
+    }
+
+    /**
+     * Photos envoyées après la remise, à part : sur un réseau faible, elles ne doivent pas
+     * retenir le client au quai.
+     */
+    public function identityPhotos(Request $request, string $code): JsonResponse
+    {
+        $regles = ColisPieceService::reglesPhoto();
+        $request->validate(['recto' => ['required_without:verso', ...$regles], 'verso' => $regles]);
+
+        return $this->agir($request, $code, 'colis.envoi.deliver', function (Colis $colis, User $agent) use ($request): Colis {
+            $this->pieces->ajouterPhotos($colis, $agent, $request->file('recto'), $request->file('verso'));
+
+            return $colis;
+        }, 'Photo enregistrée.');
+    }
+
+    /** @return array<string, mixed> */
+    private function reglesIdentite(): array
+    {
+        $regles = ColisPieceService::regles('identity');
+
+        return collect(self::CHAMPS_IDENTITE)
+            ->mapWithKeys(fn (string $anglais, string $champ): array => ['identity.'.$anglais => array_map(
+                fn ($regle) => is_string($regle) ? str_replace('date_delivrance', 'issued_at', $regle) : $regle,
+                $regles['identity.'.$champ],
+            )])->all();
     }
 
     /** @param Closure(Colis, User): Colis $action */

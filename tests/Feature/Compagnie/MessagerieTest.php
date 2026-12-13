@@ -38,7 +38,7 @@ class MessagerieTest extends TestCase
         parent::setUp();
 
         $this->compagnie = Compagnie::factory()->create();
-        $this->agent = User::factory()->create(['compagnie_id' => $this->compagnie->id]);
+        $this->agent = User::factory()->avecRole('service_client')->create(['compagnie_id' => $this->compagnie->id]);
     }
 
     private function conversation(array $attributes = [], ?Compagnie $compagnie = null): Conversation

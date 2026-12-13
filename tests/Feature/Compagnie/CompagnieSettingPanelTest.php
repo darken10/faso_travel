@@ -29,7 +29,7 @@ class CompagnieSettingPanelTest extends TestCase
     /** Responsable de la compagnie : propriétaire du compte compagnie. */
     private function directeur(Compagnie $compagnie): User
     {
-        $user = User::factory()->create([
+        $user = User::factory()->avecRole('compagnie_dg')->create([
             'compagnie_id' => $compagnie->id,
             'role'         => UserRole::CompagnieBosse,
         ]);
@@ -49,7 +49,7 @@ class CompagnieSettingPanelTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => UserRole::Admin]);
+        return User::factory()->avecRole('platform_admin')->create(['role' => UserRole::Admin]);
     }
 
     // ── Panel compagnie ─────────────────────────────────────────────────────

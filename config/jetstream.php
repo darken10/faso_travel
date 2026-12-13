@@ -1,7 +1,7 @@
 <?php
 
 use Laravel\Jetstream\Features;
-use Laravel\Jetstream\Http\Middleware\AuthenticateSession;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return [
 
@@ -44,7 +44,7 @@ return [
     |
     */
 
-    'guard' => 'sanctum',
+    'guard' => 'web',
 
     /*
     |--------------------------------------------------------------------------

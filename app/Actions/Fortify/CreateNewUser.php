@@ -29,7 +29,7 @@ class CreateNewUser implements CreatesNewUsers
             'sexe' => ['required','min:2'],
 
             'numero_identifiant' => ['required','min:2'],
-            'numero' => ['required','min:2'],
+            'numero' => ['required', 'integer', 'min:1000000', 'max:2147483647', 'unique:users'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => $this->passwordRules(),
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',

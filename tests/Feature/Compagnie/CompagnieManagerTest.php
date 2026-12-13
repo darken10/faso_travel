@@ -26,7 +26,7 @@ class CompagnieManagerTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => UserRole::Admin]);
+        return User::factory()->avecRole('root')->create(['role' => UserRole::Root]);
     }
 
     private function statut(string $name): Statut

@@ -49,7 +49,7 @@ class PointsDAppelTest extends TestCase
         parent::setUp();
 
         $this->compagnie = Compagnie::factory()->create();
-        $this->patron = User::factory()->create([
+        $this->patron = User::factory()->avecRole('compagnie_dg')->create([
             'compagnie_id' => $this->compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);

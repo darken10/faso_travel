@@ -154,7 +154,7 @@ class ColisTest extends TestCase
         $service = app(ColisService::class);
         $faux = $colis->code_retrait === '000000' ? '111111' : '000000';
 
-        foreach ([[null, null], ...array_fill(0, 5, [$faux, null]), [$colis->code_retrait, null]] as [$code, $piece]) {
+        foreach ([[null, null], [null, ['type' => 'cnib']], ...array_fill(0, 5, [$faux, null]), [$colis->code_retrait, null]] as [$code, $piece]) {
             try {
                 $service->remettre($colis, $this->bagagiste, 'Issa', $code, $piece);
                 $this->fail('La remise aurait dû être refusée.');
@@ -164,7 +164,7 @@ class ColisTest extends TestCase
         }
         $this->assertStringContainsString('Trop de codes', $dernier);
 
-        $this->assertSame('CNIB B123', $service->remettre($colis, $this->bagagiste, 'Issa', null, 'CNIB B123')->piece_identite);
+        $this->assertSame('B1234567', $service->remettre($colis, $this->bagagiste, 'Issa', null, ['numero' => 'b 1234567'])->piece->numero);
     }
 
     public function test_l_annulation_rend_l_argent_tant_que_la_caisse_est_ouverte(): void
@@ -218,7 +218,7 @@ class ColisTest extends TestCase
 
         Sanctum::actingAs($intrus);
         $this->getJson('/api/admin/parcels/'.$colis->code)->assertNotFound();
-        $this->actingAs($intrus)->get(route('panel.compagnie.colis.print', $colis))->assertNotFound();
+        $this->actingAs($intrus, 'web')->get(route('panel.compagnie.colis.print', $colis))->assertNotFound();
     }
 
     public function test_le_guichet_enregistre_charge_et_imprime_depuis_le_panneau(): void

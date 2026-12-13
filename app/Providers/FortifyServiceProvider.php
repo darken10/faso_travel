@@ -6,15 +6,15 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
-use App\Enums\UserRole;
 use App\Http\Responses\CustomLoginResponse;
 use App\Models\User;
+use App\Services\Auth\Identification;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Fortify;
 
@@ -34,7 +34,6 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::loginView(function (Request $request) {
             $host = $request->getHost();
-            $domain = config('app.domain', 'liptra.net');
 
             if (str_starts_with($host, 'admin.')) {
                 return view('auth.login-admin');
@@ -45,47 +44,30 @@ class FortifyServiceProvider extends ServiceProvider
             return view('auth.login-client');
         });
 
-        Fortify::authenticateUsing(function (Request $request) {
-            $host = $request->getHost();
+        // Toutes les portes acceptent tous les comptes : la session est commune aux trois
+        // adresses, et `dashboard` conduit ensuite chacun vers son espace. Refuser un
+        // gérant sur app.* lui affichait « identifiants incorrects » avec le bon mot de passe.
+        Fortify::authenticateUsing(function (Request $request): User {
+            $user = app(Identification::class)->verifier((string) $request->input('email'), (string) $request->input('password'));
 
-            if (str_starts_with($host, 'admin.') || str_starts_with($host, 'compagnie.')) {
-                // Admin et compagnie : email + mot de passe
-                $user = User::where('email', $request->input('email', ''))->first();
-            } else {
-                // Client : email OU numéro de téléphone + mot de passe
-                $identifier = trim($request->input('email', ''));
-                if (str_contains($identifier, '@')) {
-                    $user = User::where('email', $identifier)->first();
-                } else {
-                    $phone = preg_replace('/\D/', '', $identifier);
-                    $user  = $phone ? User::where('numero', (int) $phone)->first() : null;
-                }
+            if (! $user) {
+                throw ValidationException::withMessages(['email' => 'Identifiant ou mot de passe incorrect.']);
             }
-
-            if (!$user || !Hash::check($request->password, $user->password)) {
-                return null;
-            }
-
-            if (str_starts_with($host, 'admin.')) {
-                return in_array($user->role, [UserRole::Admin, UserRole::Root]) ? $user : null;
-            }
-
-            if (str_starts_with($host, 'compagnie.')) {
-                return $user->compagnie_id ? $user : null;
-            }
-
-            if (in_array($user->role, [UserRole::Admin, UserRole::Root])) {
-                return null;
+            if ($user->estSuspendu()) {
+                throw ValidationException::withMessages(['email' => 'Ce compte est suspendu. Contactez votre administrateur.']);
             }
 
             return $user;
         });
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+        $trop = fn () => redirect()->to('/login')->withInput(request()->only('email'))
+            ->withErrors(['email' => 'Trop d\'essais. Attendez une minute avant de recommencer.']);
 
-            return Limit::perMinute(5)->by($throttleKey);
-        });
+        RateLimiter::for('login', fn (Request $request): array => [
+            Limit::perMinute(5)->response($trop)->by(Str::transliterate(Str::lower((string) $request->input(Fortify::username()))).'|'.$request->ip()),
+            // Freine aussi celui qui essaie un mot de passe courant sur de nombreux comptes.
+            Limit::perMinute(30)->response($trop)->by('connexion|'.$request->ip()),
+        ]);
 
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));

@@ -30,10 +30,8 @@ class RegisterRequest extends FormRequest
             'first_name'            => 'nullable|string|max:255',
             'last_name'             => 'nullable|string|max:255',
             'sexe'                  => 'nullable|string',
-            'numero'                => 'nullable|required_without:email|integer',
+            'numero'                => 'nullable|required_without:email|integer|max:2147483647|unique:users',
             'numero_identifiant'    => 'nullable|required_with:numero|string|max:10',
-            'role'                  => 'nullable|string',
-            'compagnie_id'          => 'nullable|exists:compagnies,id',
             'verification_method'   => ['nullable', Rule::in(OtpChannelType::values())],
         ];
     }
@@ -44,6 +42,7 @@ class RegisterRequest extends FormRequest
             'email.required_without'  => 'L\'adresse email est requise si aucun numéro n\'est fourni.',
             'email.email'             => 'L\'adresse email est invalide.',
             'email.unique'            => 'Cette adresse email est déjà utilisée.',
+            'numero.unique'            => 'Ce numéro de téléphone est déjà utilisé.',
             'numero.required_without' => 'Le numéro de téléphone est requis si aucun email n\'est fourni.',
             'password.required'       => 'Le mot de passe est requis.',
             'password.min'            => 'Le mot de passe doit comporter au moins 8 caractères.',

@@ -37,9 +37,16 @@
 
         <div class="w-full max-w-md">
             <div class="bg-white dark:bg-surface-800 rounded-2xl shadow-card border border-surface-200 dark:border-surface-700 px-6 sm:px-8 py-8">
-                @if (request()->query('session') === 'expiree' && ! $errors->any())
+                @php
+                    $avis = [
+                        'expiree' => 'Votre session a expiré. Veuillez vous reconnecter.',
+                        'cookies' => 'Votre mot de passe est correct, mais votre navigateur a refusé le cookie de connexion. Autorisez les cookies pour ce site, puis réessayez.',
+                        'suspendue' => 'Ce compte est suspendu. Contactez votre administrateur.',
+                    ][(string) request()->string('session')] ?? null;
+                @endphp
+                @if ($avis && ! $errors->any())
                     <div role="alert" class="mb-4 p-3 rounded-xl bg-danger-50 border border-danger-200 text-sm text-danger-700 dark:bg-danger-500/10 dark:border-danger-500/20 dark:text-danger-400">
-                        Votre session a expiré. Veuillez vous reconnecter. Si ce message revient à chaque tentative, vérifiez que votre navigateur accepte les cookies.
+                        {{ $avis }}
                     </div>
                 @endif
 

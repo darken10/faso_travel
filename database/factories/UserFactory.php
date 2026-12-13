@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Role;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -56,6 +57,17 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /** Compte porteur d'un rôle du catalogue, ex. `compagnie_admin` ou `guichetier`. */
+    public function avecRole(string ...$noms): static
+    {
+        return $this->afterCreating(function (User $user) use ($noms): void {
+            $user->roles()->syncWithoutDetaching(
+                Role::whereIn('name', $noms)->whereNull('compagnie_id')->pluck('id')
+            );
+            $user->invaliderCachePermissions();
+        });
     }
 
     /**

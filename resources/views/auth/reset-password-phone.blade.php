@@ -7,7 +7,7 @@
         <div class="mb-6">
             <h2 class="text-2xl font-bold text-surface-900 dark:text-white">Nouveau mot de passe</h2>
             <p class="mt-1 text-sm text-surface-500 dark:text-surface-400">
-                Code envoyé via <span class="font-medium">{{ $channel === 'whatsapp' ? 'WhatsApp' : 'SMS' }}</span> au <span class="font-medium">+226 {{ $phone }}</span>
+                Code envoyé via <span class="font-medium">{{ $channel === 'whatsapp' ? 'WhatsApp' : 'SMS' }}</span> au <span class="font-medium">{{ $phone }}</span>
             </p>
         </div>
 
@@ -18,14 +18,6 @@
                 {{ $value }}
             </div>
         @endsession
-
-        {{-- Mode simulation --}}
-        @if ($simulation)
-            <div class="mb-5 p-3 rounded-xl bg-warning-50 border border-warning-200 text-sm text-warning-800 dark:bg-warning-500/10 dark:border-warning-500/20 dark:text-warning-300">
-                <span class="font-semibold">Mode simulation —</span>
-                code : <span class="font-mono font-bold tracking-widest text-lg">{{ $simulation }}</span>
-            </div>
-        @endif
 
         <form method="POST" action="{{ route('password.phone.reset') }}" class="space-y-5">
             @csrf

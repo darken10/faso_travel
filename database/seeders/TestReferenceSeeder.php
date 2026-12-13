@@ -21,7 +21,8 @@ class TestReferenceSeeder extends Seeder
             Statut::firstOrCreate(['name' => $name]);
         }
 
-        // Rôles (déjà idempotent)
+        // Droits puis rôles, dans cet ordre : un rôle sans droits ne peut rien faire.
+        $this->call(PermissionSeeder::class);
         $this->call(RoleSeeder::class);
     }
 }

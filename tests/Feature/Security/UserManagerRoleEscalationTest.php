@@ -19,7 +19,7 @@ class UserManagerRoleEscalationTest extends TestCase
     public function test_company_admin_cannot_assign_platform_roles(): void
     {
         $compagnie = Compagnie::factory()->create();
-        $admin = User::factory()->create([
+        $admin = User::factory()->avecRole('compagnie_admin')->create([
             'compagnie_id' => $compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);
@@ -35,13 +35,13 @@ class UserManagerRoleEscalationTest extends TestCase
             ->call('save')
             ->assertHasErrors(['selectedRoles.0']);
 
-        $this->assertDatabaseCount('role_user', 0);
+        $this->assertDatabaseMissing('users', ['email' => 'awa@example.test']);
     }
 
     public function test_role_list_excludes_platform_roles(): void
     {
         $compagnie = Compagnie::factory()->create();
-        $admin = User::factory()->create([
+        $admin = User::factory()->avecRole('compagnie_admin')->create([
             'compagnie_id' => $compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);

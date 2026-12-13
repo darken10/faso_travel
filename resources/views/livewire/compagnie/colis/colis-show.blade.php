@@ -35,10 +35,37 @@
                         <div><dt class="text-gray-500">Car</dt><dd class="text-gray-800">{{ ucfirst($colis->voyageInstance->getHeureDepart()->locale('fr')->translatedFormat('l j F à H\hi')) }}@if($colis->voyageInstance->care), {{ $colis->voyageInstance->care->immatrculation }}@endif</dd></div>
                     @endif
                     @if($colis->retire_par)
-                        <div><dt class="text-gray-500">Remis à</dt><dd class="text-gray-800">{{ $colis->retire_par }}@if($colis->piece_identite)<br>Pièce : {{ $colis->piece_identite }}@endif</dd></div>
+                        <div><dt class="text-gray-500">Remis à</dt><dd class="text-gray-800">{{ $colis->retire_par }}</dd></div>
                     @endif
                 </dl>
             </div>
+
+            @if($colis->piece && $peutRemettre)
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                    <h2 class="text-sm font-semibold text-gray-800 mb-4">Pièce d'identité relevée au retrait</h2>
+                    <dl class="grid sm:grid-cols-2 gap-4 text-sm">
+                        @foreach([
+                            'Pièce' => trim($colis->piece->type->label().' '.$colis->piece->numero),
+                            'Titulaire' => trim($colis->piece->prenoms.' '.$colis->piece->nom),
+                            'Naissance' => collect([$colis->piece->date_naissance?->format('d/m/Y'), $colis->piece->lieu_naissance])->filter()->implode(' à '),
+                            'Délivrée le' => $colis->piece->date_delivrance?->format('d/m/Y'),
+                            'Expire le' => $colis->piece->date_expiration?->format('d/m/Y'),
+                        ] as $titre => $valeur)
+                            @if($valeur)<div><dt class="text-gray-500">{{ $titre }}</dt><dd class="text-gray-800">{{ $valeur }}</dd></div>@endif
+                        @endforeach
+                    </dl>
+                    @if($colis->piece->photo_recto || $colis->piece->photo_verso)
+                        {{-- Un lien, pas une image : l'ouvrir est un acte volontaire, inscrit au journal. --}}
+                        <div class="flex gap-4 mt-4 text-sm">
+                            @foreach(['recto', 'verso'] as $face)
+                                @if($colis->piece->{'photo_'.$face})
+                                    <a href="{{ route('panel.compagnie.colis.piece', [$colis, $face]) }}" target="_blank" rel="noopener" class="font-medium text-blue-600 hover:text-blue-800">Voir la photo du {{ $face }}</a>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
                 <h2 class="text-sm font-semibold text-gray-800 mb-4">Historique</h2>
@@ -110,21 +137,18 @@
                         <input id="retire_par" wire:model="retire_par" type="text" class="{{ $champ }}">
                         @error('retire_par') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
-                    @if($sansCode)
-                        <div>
-                            <label for="piece_identite" class="block text-sm font-medium text-gray-700 mb-1">Type et numéro de la pièce d'identité</label>
-                            <input id="piece_identite" wire:model="piece_identite" type="text" placeholder="CNIB B1234567" class="{{ $champ }}">
-                            @error('piece_identite') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
-                        </div>
-                    @else
+                    @unless($sansCode)
                         <div>
                             <label for="code_retrait" class="block text-sm font-medium text-gray-700 mb-1">Code de retrait</label>
                             <input id="code_retrait" wire:model="code_retrait" type="text" inputmode="numeric" maxlength="6" autocomplete="off" class="{{ $champ }} tabular-nums">
                             @error('code_retrait') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
-                    @endif
+                    @endunless
                     <button type="button" wire:click="$toggle('sansCode')" class="text-sm text-blue-600 hover:text-blue-800">{{ $sansCode ? 'Utiliser le code de retrait' : 'Le client n\'a pas le code' }}</button>
-                    <button type="submit" wire:loading.attr="disabled" class="{{ $bouton }}">Remettre le colis</button>
+
+                    @include('livewire.compagnie.colis.piece-form', ['numeroExige' => $sansCode || $pieceObligatoire])
+
+                    <button type="submit" wire:loading.attr="disabled" wire:target="remettre,photo_recto,photo_verso" class="{{ $bouton }}">Remettre le colis</button>
                 </form>
             @else
                 <p class="text-sm text-gray-600">{{ $colis->statut === StatutColis::Retire ? 'Ce colis a été remis, il n\'y a plus rien à faire.' : 'Cet envoi est annulé.' }}</p>

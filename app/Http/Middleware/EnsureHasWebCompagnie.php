@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Espaces;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,8 +12,7 @@ class EnsureHasWebCompagnie
     public function handle(Request $request, Closure $next): Response
     {
         if (!$request->user()) {
-            $scheme = str_starts_with(config('app.url'), 'https') ? 'https' : 'http';
-            return redirect($scheme.'://app.'.config('app.domain').'/login');
+            return redirect(Espaces::url('app', '/login'));
         }
 
         if (!$request->user()->compagnie_id) {

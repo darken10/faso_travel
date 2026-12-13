@@ -23,7 +23,7 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        $validated = $request->validate();
+        $validated = $request->validated();
 
         try {
             $result = $this->authService->register(RegisterDTO::fromRequest($validated));

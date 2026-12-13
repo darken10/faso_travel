@@ -38,7 +38,8 @@ class TicketCreationTest extends TestCase
         $this->assertDatabaseHas('tickets', [
             'user_id'            => $user->id,
             'voyage_instance_id' => $voyageInstance->id,
-            'statut'             => StatutTicket::Payer->value,
+            // Non payé : le ticket n'est « Payer » qu'à la confirmation du paiement.
+            'statut'             => StatutTicket::EnAttente->value,
         ]);
     }
 

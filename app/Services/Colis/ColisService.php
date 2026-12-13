@@ -27,7 +27,7 @@ class ColisService
 
     private const BLOCAGE_SECONDES = 900;
 
-    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages, private readonly ColisPieceService $pieces) {}
 
     /**
      * Enregistre un colis déposé au guichet et encaisse son prix dans la caisse de l'agent.
@@ -127,13 +127,17 @@ class ColisService
     }
 
     /**
-     * Remet le colis contre le code de retrait, ou contre une pièce d'identité si le code
-     * est perdu. La pièce est alors conservée : c'est la seule preuve de la remise.
+     * Remet le colis contre le code de retrait. Si le code est perdu, le numéro d'une pièce
+     * d'identité le remplace : c'est alors la seule preuve de la remise. La compagnie peut
+     * aussi exiger la pièce à chaque retrait.
+     *
+     * @param  array<string, mixed>|null  $piece  champs de {@see ColisPieceService::regles()}
      */
-    public function remettre(Colis $colis, User $agent, string $retirePar, ?string $code = null, ?string $piece = null): Colis
+    public function remettre(Colis $colis, User $agent, string $retirePar, ?string $code = null, ?array $piece = null): Colis
     {
         $retirePar = trim($retirePar);
-        $piece = trim((string) $piece);
+        $piece = $this->pieces->nettoyer($piece);
+        $numero = $piece['numero'] ?? '';
         if ($retirePar === '') {
             throw new ColisException('Indiquez le nom de la personne qui retire le colis.');
         }
@@ -144,15 +148,19 @@ class ColisService
 
                 if (trim((string) $code) !== '') {
                     $this->verifierCodeRetrait($colis, trim($code));
-                } elseif ($piece === '') {
+                } elseif ($numero === '') {
                     throw new ColisException('Demandez le code de retrait ou, à défaut, une pièce d\'identité.');
-                } else {
-                    $colis->piece_identite = $piece;
+                }
+                if ($numero === '' && $this->pieces->obligatoire((int) $colis->compagnie_id)) {
+                    throw new ColisException('Votre compagnie demande le numéro de la pièce d\'identité à chaque retrait.');
+                }
+                if ($piece !== []) {
+                    $colis->piece()->create($piece);
                 }
 
                 $colis->retire_par = $retirePar;
             },
-            $piece !== '' && trim((string) $code) === '' ? 'Remis sur pièce d\'identité, sans code de retrait' : null);
+            trim((string) $code) === '' ? 'Remis sur pièce d\'identité, sans code de retrait' : null);
 
         return $colis;
     }

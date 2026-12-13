@@ -53,6 +53,7 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
         Route::post('/{code}/load', 'load')->name('load');
         Route::post('/{code}/receive', 'receive')->name('receive');
         Route::post('/{code}/deliver', 'deliver')->name('deliver');
+        Route::post('/{code}/identity-photos', 'identityPhotos')->name('identity-photos');
     });
 
     // ─── Sync ─────────────────────────────────────────────────────────────────

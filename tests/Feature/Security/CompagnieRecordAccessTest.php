@@ -36,7 +36,7 @@ class CompagnieRecordAccessTest extends TestCase
 
     private function agentDe(Compagnie $compagnie): User
     {
-        return User::factory()->create([
+        return User::factory()->avecRole('compagnie_dg')->create([
             'compagnie_id' => $compagnie->id,
             'role' => UserRole::CompagnieBosse,
         ]);
