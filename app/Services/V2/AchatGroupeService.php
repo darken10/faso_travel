@@ -17,6 +17,7 @@ use App\Models\Ticket\Payement;
 use App\Models\Ticket\Ticket;
 use App\Models\User;
 use App\Models\Voyage\VoyageInstance;
+use App\Notifications\Ticket\AchatConfirmeNotification;
 use App\Services\Loyalty\LoyaltyService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -233,12 +234,19 @@ class AchatGroupeService
     }
 
     /**
-     * Fidélité, PDF et courriels : leur échec ne remet jamais en cause la vente.
+     * Confirmation, fidélité, PDF et courriels : leur échec ne remet jamais en cause la vente.
      *
      * @param  Collection<int, Ticket>  $tickets
      */
     private function apresVente(User $acheteur, Collection $tickets, int $total): void
     {
+        // En premier : l'acheteur doit voir la confirmation sans attendre les PDF.
+        try {
+            $acheteur->notify(new AchatConfirmeNotification($tickets, $total));
+        } catch (\Throwable $e) {
+            Log::warning('[achat-groupe] confirmation : '.$e->getMessage());
+        }
+
         try {
             $this->fidelite->award($acheteur, $total, $tickets->first());
         } catch (\Throwable $e) {

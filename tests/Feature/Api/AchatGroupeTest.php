@@ -66,6 +66,20 @@ class AchatGroupeTest extends TestCase
         $this->assertSame(150, $this->client->fresh()->loyalty_points);
     }
 
+    public function test_le_paiement_est_confirme_par_une_seule_notification_push(): void
+    {
+        Http::fake(['exp.host/*' => Http::response(['data' => []])]);
+        $this->client->pushTokens()->create(['token' => 'ExponentPushToken[test]', 'platform' => 'android']);
+
+        $this->acheter([$this->tiers(4), $this->tiers(5, 'Fati')])->assertOk();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($r) => $r[0]['title'] === 'Paiement confirmé'
+            && str_starts_with($r[0]['body'], 'Vos 2 tickets') && str_contains($r[0]['body'], '10 000 XOF')
+            && $r[0]['data']['type'] === 'purchase_confirmed');
+        $this->assertSame(1, $this->client->notifications()->count());
+    }
+
     public function test_un_siege_deja_pris_ne_debite_personne(): void
     {
         config(['services.orange_money.simulation' => false, 'services.orange_money.api_url' => 'https://om.test']);

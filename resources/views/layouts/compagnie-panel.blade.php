@@ -81,6 +81,7 @@
                 ['route' => 'panel.compagnie.voyages', 'can_rbac' => 'voyage.voyage.view', 'label' => 'Voyages', 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
                 ['route' => 'panel.compagnie.classes', 'can_rbac' => 'voyage.classe.manage', 'label' => 'Classes', 'icon' => 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'],
                 ['route' => 'panel.compagnie.instances', 'can_rbac' => 'voyage.instance.view', 'label' => 'Instances', 'icon' => 'M4 6h16M4 10h16M4 14h16M4 18h16'],
+                ['route' => 'panel.compagnie.previsions', 'can_rbac' => 'voyage.instance.view', 'label' => 'Prévisions', 'icon' => 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z'],
                 ['section' => 'Guichet'],
                 ['route' => 'panel.compagnie.messages', 'can_rbac' => 'crm.conversation.view', 'label' => 'Messages', 'badge' => $messagesNonLus, 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'],
                 ['route' => 'panel.compagnie.vente-ticket', 'can_rbac' => 'guichet.ticket.sell', 'label' => 'Vente de ticket', 'icon' => 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z'],

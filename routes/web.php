@@ -194,6 +194,7 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     Route::get('/voyages/{voyageId}', \App\Livewire\Compagnie\Voyage\VoyageShow::class)->name('voyages.show')->middleware('can.rbac:voyage.voyage.view');
     Route::get('/classes', \App\Livewire\Compagnie\Voyage\ClasseManager::class)->name('classes')->middleware('can.rbac:voyage.classe.manage');
     Route::get('/instances', \App\Livewire\Compagnie\Voyage\VoyageInstanceManager::class)->name('instances')->middleware('can.rbac:voyage.instance.view');
+    Route::get('/previsions', \App\Livewire\Compagnie\Voyage\PrevisionRemplissage::class)->name('previsions')->middleware('can.rbac:voyage.instance.view');
     Route::get('/instances/{instanceId}', \App\Livewire\Compagnie\Voyage\VoyageInstanceShow::class)->name('instances.show')->middleware('can.rbac:voyage.instance.view');
 
     // ─── Guichet ──────────────────────────────────────────────────────────
