@@ -24,7 +24,7 @@
     <div class="grid lg:grid-cols-3 gap-6 items-start">
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-                <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                <dl class="grid sm:grid-cols-2 gap-4 text-sm">
                     <div><dt class="text-gray-500">Expéditeur</dt><dd class="font-medium text-gray-800">{{ $colis->expediteur_nom }}<br><span class="font-normal">{{ Telephone::afficher($colis->expediteur_telephone) }}</span></dd></div>
                     <div><dt class="text-gray-500">Destinataire</dt><dd class="font-medium text-gray-800">{{ $colis->destinataire_nom }}<br><span class="font-normal">{{ Telephone::afficher($colis->destinataire_telephone) }}</span></dd></div>
                     <div><dt class="text-gray-500">Contenu</dt><dd class="text-gray-800">{{ $colis->description }}@if($colis->poids), {{ str_replace('.', ',', (string) $colis->poids) }} kg @endif</dd></div>
@@ -55,6 +55,31 @@
                     @endforeach
                 </ol>
             </div>
+
+            @if(in_array($colis->statut, [StatutColis::Arrive, StatutColis::Retire], true))
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <h2 class="text-sm font-semibold text-gray-800">Messages d'arrivée</h2>
+                        @if($colis->statut === StatutColis::Arrive && $colis->messages->contains(fn ($m) => in_array($m->statut, ['echec', 'en_attente', 'en_cours'], true)))
+                            <button type="button" wire:click="renvoyerMessages" wire:loading.attr="disabled" class="text-sm font-medium text-blue-600 hover:text-blue-800 disabled:opacity-60">Renvoyer ceux qui manquent</button>
+                        @endif
+                    </div>
+                    <ul class="space-y-3 text-sm">
+                        @forelse($colis->messages as $m)
+                            <li class="flex items-start justify-between gap-3">
+                                <div>
+                                    <div class="text-gray-800">{{ $m->canal === 'whatsapp' ? 'WhatsApp' : 'SMS' }} {{ $m->role === 'destinataire' ? 'au destinataire' : 'à l\'expéditeur' }}</div>
+                                    <div class="text-xs text-gray-500">{{ Telephone::afficher($m->telephone) }}</div>
+                                    @if($m->erreur)<div class="text-xs text-red-600">{{ $m->erreur }}</div>@endif
+                                </div>
+                                <x-panel.badge :color="['soumis' => 'blue', 'envoye' => 'blue', 'remis' => 'green', 'echec' => 'red'][$m->statut] ?? 'gray'" size="xs">{{ ['soumis' => 'Transmis', 'envoye' => 'Envoyé', 'remis' => 'Reçu', 'echec' => 'Échec'][$m->statut] ?? 'En attente' }}</x-panel.badge>
+                            </li>
+                        @empty
+                            <li class="text-gray-500">Aucun message envoyé : les SMS et WhatsApp sont désactivés dans vos paramètres, ou Nexora n'est pas configuré.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            @endif
         </div>
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-5">

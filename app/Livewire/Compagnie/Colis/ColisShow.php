@@ -7,6 +7,7 @@ use App\Enums\StatutVoyageInstance;
 use App\Exceptions\ColisException;
 use App\Models\Colis\Colis;
 use App\Models\Voyage\VoyageInstance;
+use App\Services\Colis\ColisMessageService;
 use App\Services\Colis\ColisService;
 use App\Traits\AutoriseLesActions;
 use Closure;
@@ -82,6 +83,16 @@ class ColisShow extends Component
         }
     }
 
+    public function renvoyerMessages(ColisMessageService $messages): void
+    {
+        $colis = $this->trouver($this->colisId);
+        $this->autoriser('colis.envoi.load', $colis);
+        $envoyes = $messages->relancer($colis);
+
+        $this->dispatch('toast', type: $envoyes ? 'success' : 'error',
+            message: $envoyes ? 'Messages transmis.' : 'Aucun message n\'est parti. Le motif est indiqué sur la page.');
+    }
+
     /** @param Closure(Colis): Colis $action */
     private function agir(string $permission, Closure $action, string $succes): bool
     {
@@ -128,7 +139,7 @@ class ColisShow extends Component
 
     public function render()
     {
-        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance.care', 'user', 'evenements.user']);
+        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance.care', 'user', 'evenements.user', 'messages']);
 
         return view('livewire.compagnie.colis.colis-show', [
             'colis' => $colis,

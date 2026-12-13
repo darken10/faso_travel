@@ -12,14 +12,11 @@ use App\Models\Finance\Caisse;
 use App\Models\User;
 use App\Models\Ville\Ville;
 use App\Models\Voyage\VoyageInstance;
-use App\Notifications\Colis\ColisNotification;
 use App\Services\Audit\AuditLogger;
 use Closure;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Throwable;
 
 /**
  * Seul endroit où un colis change d'étape, pour le panneau comme pour l'application agent.
@@ -30,7 +27,7 @@ class ColisService
 
     private const BLOCAGE_SECONDES = 900;
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages) {}
 
     /**
      * Enregistre un colis déposé au guichet et encaisse son prix dans la caisse de l'agent.
@@ -87,18 +84,14 @@ class ColisService
             return $colis;
         });
 
-        $this->prevenir($colis, expediteur: true, destinataire: true);
-
         return $colis;
     }
 
     /** Charge le colis dans un car. Rescanné sur un autre départ, il change de car. */
     public function embarquer(Colis $colis, VoyageInstance $instance, User $agent): Colis
     {
-        $dejaEnRoute = false;
-
         $colis = $this->avancer($colis, $agent, [StatutColis::Enregistre, StatutColis::Embarque], StatutColis::Embarque,
-            function (Colis $colis) use ($instance, $agent, &$dejaEnRoute): void {
+            function (Colis $colis) use ($instance, $agent): void {
                 $this->exigerGare($agent, $colis->gare_depart_id, 'Ce colis part de '.$colis->gareDepart?->name.'.');
 
                 if ((int) $instance->voyage?->compagnie_id !== (int) $colis->compagnie_id) {
@@ -117,13 +110,8 @@ class ColisService
                     throw new ColisException('Ce colis est déjà chargé dans ce car.');
                 }
 
-                $dejaEnRoute = $colis->statut === StatutColis::Embarque;
                 $colis->voyage_instance_id = $instance->id;
             });
-
-        if (! $dejaEnRoute) {
-            $this->prevenir($colis, expediteur: true, destinataire: true);
-        }
 
         return $colis;
     }
@@ -133,7 +121,7 @@ class ColisService
         $colis = $this->avancer($colis, $agent, [StatutColis::Embarque], StatutColis::Arrive,
             fn (Colis $colis) => $this->exigerGare($agent, $colis->gare_arrivee_id, 'Ce colis est attendu à '.$colis->gareArrivee?->name.'.'));
 
-        $this->prevenir($colis, expediteur: true, destinataire: true);
+        $this->messages->annoncerArrivee($colis);
 
         return $colis;
     }
@@ -166,8 +154,6 @@ class ColisService
             },
             $piece !== '' && trim((string) $code) === '' ? 'Remis sur pièce d\'identité, sans code de retrait' : null);
 
-        $this->prevenir($colis, expediteur: true, destinataire: false);
-
         return $colis;
     }
 
@@ -190,7 +176,6 @@ class ColisService
 
         $this->audit->log('colis.envoi.cancel', $colis, ['statut' => StatutColis::Enregistre->value, 'montant' => $colis->montant],
             ['statut' => StatutColis::Annule->value], trim($motif));
-        $this->prevenir($colis, expediteur: true, destinataire: true);
 
         return $colis;
     }
@@ -304,38 +289,5 @@ class ColisService
             'voyage_instance_id' => $colis->statut === StatutColis::Embarque ? $colis->voyage_instance_id : null,
             'note' => $note,
         ]);
-    }
-
-    /** Prévenir ne doit jamais faire échouer l'étape : elle est déjà enregistrée. */
-    private function prevenir(Colis $colis, bool $expediteur, bool $destinataire): void
-    {
-        $vus = [];
-
-        foreach ([[$destinataire, $colis->destinataire_telephone, true], [$expediteur, $colis->expediteur_telephone, false]] as [$oui, $telephone, $estDestinataire]) {
-            if (! $oui) {
-                continue;
-            }
-            foreach ($this->comptes($telephone) as $user) {
-                if (isset($vus[$user->id])) {
-                    continue;
-                }
-                $vus[$user->id] = true;
-
-                try {
-                    $user->notify(new ColisNotification($colis, $colis->statut, $estDestinataire));
-                } catch (Throwable $e) {
-                    Log::warning("[colis {$colis->id}] notification : {$e->getMessage()}");
-                }
-            }
-        }
-    }
-
-    /** @return iterable<User> */
-    private function comptes(string $telephone): iterable
-    {
-        return User::whereIn('numero', array_unique([(int) $telephone, (int) substr($telephone, 3)]))
-            ->whereNotNull('phone_verified_at')
-            ->get()
-            ->filter(fn (User $user): bool => Colis::telephoneVerifie($user) === $telephone);
     }
 }

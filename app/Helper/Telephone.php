@@ -6,7 +6,7 @@ namespace App\Helper;
  * Forme unique d'un numéro : chiffres seuls, indicatif compris.
  *
  * Un même numéro est saisi « 70 12 34 56 », « +226 70123456 » ou « 0022670123456 » :
- * sans forme commune, un colis ne retrouverait jamais le compte de son destinataire.
+ * sans forme commune, la recherche échoue et le SMS d'arrivée part au mauvais format.
  */
 final class Telephone
 {
@@ -14,10 +14,7 @@ final class Telephone
 
     private const LONGUEUR_LOCALE = 8;
 
-    /** Pays voisins dont les numéros n'ont pas huit chiffres. */
-    private const LONGUEURS = ['225' => 10, '233' => 9];
-
-    public static function normaliser(string|int|null $numero, ?string $indicatif = null): ?string
+    public static function normaliser(?string $numero): ?string
     {
         $chiffres = preg_replace('/^00/', '', preg_replace('/\D/', '', (string) $numero));
 
@@ -25,13 +22,10 @@ final class Telephone
             return null;
         }
 
-        $indicatif = preg_replace('/\D/', '', (string) $indicatif) ?: self::INDICATIF;
-        $longueur = self::LONGUEURS[$indicatif] ?? self::LONGUEUR_LOCALE;
-
-        // `users.numero` est un entier : un numéro commençant par 0 y a perdu son zéro.
-        return strlen($chiffres) > $longueur
+        // Un numéro local n'a jamais plus de huit chiffres au Burkina : au-delà, l'indicatif y est déjà.
+        return strlen($chiffres) > self::LONGUEUR_LOCALE
             ? $chiffres
-            : $indicatif.str_pad($chiffres, $longueur, '0', STR_PAD_LEFT);
+            : self::INDICATIF.$chiffres;
     }
 
     public static function afficher(?string $numero): string

@@ -12,6 +12,7 @@ use App\Models\Voyage\VoyageInstance;
 use App\Services\Colis\ColisService;
 use App\Traits\ApiResponse;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,44 +34,52 @@ class ColisController extends Controller
     public function summary(Request $request): JsonResponse
     {
         $agent = $this->agent($request);
-        $gares = $agent->gareIds();
-        $compter = fn (StatutColis $statut, string $gare): int => Colis::ofCompagnie((int) $agent->compagnie_id)
-            ->where('statut', $statut)
-            ->when($gares !== [], fn ($q) => $q->whereIn($gare, $gares))
-            ->count();
         $acces = $agent->hasPermission('colis.envoi.view');
 
         return $this->successResponse([
             'can_view' => $acces,
             'can_load' => $agent->hasPermission('colis.envoi.load'),
             'can_deliver' => $agent->hasPermission('colis.envoi.deliver'),
-            'to_load' => $acces ? $compter(StatutColis::Enregistre, 'gare_depart_id') : 0,
-            'in_transit' => $acces ? $compter(StatutColis::Embarque, 'gare_arrivee_id') : 0,
-            'to_deliver' => $acces ? $compter(StatutColis::Arrive, 'gare_arrivee_id') : 0,
+            'to_load' => $acces ? $this->deLaGare($agent, StatutColis::Enregistre)->count() : 0,
+            'in_transit' => $acces ? $this->deLaGare($agent, StatutColis::Embarque)->count() : 0,
+            'to_deliver' => $acces ? $this->deLaGare($agent, StatutColis::Arrive)->count() : 0,
         ]);
     }
 
-    /** Colis chargés dans un départ, pour pointer ceux qui en descendent. */
+    /** Colis de la gare à une étape donnée : à charger, attendus, ou à remettre. */
     public function index(Request $request): JsonResponse
     {
-        $donnees = $request->validate(['voyage_instance_id' => 'required|string']);
+        $donnees = $request->validate(['status' => 'required|in:enregistre,embarque,arrive']);
         $agent = $this->agent($request);
         $this->exiger($agent, 'colis.envoi.view');
+        $statut = StatutColis::from($donnees['status']);
 
-        $colis = Colis::ofCompagnie((int) $agent->compagnie_id)
-            ->where('voyage_instance_id', $donnees['voyage_instance_id'])
-            ->with(self::RELATIONS)->orderBy('id')->get()
+        $colis = $this->deLaGare($agent, $statut)->with(self::RELATIONS)->orderBy('id')->limit(200)->get()
             ->filter(fn (Colis $c): bool => $agent->hasPermission('colis.envoi.view', $c))
             ->map(fn (Colis $c): array => $this->presenter($c, $agent))->values();
 
         return $this->successResponse($colis);
     }
 
+    /** À l'étape « enregistré » le colis concerne la gare de départ, ensuite celle d'arrivée. */
+    private function deLaGare(User $agent, StatutColis $statut): Builder
+    {
+        $gares = $agent->gareIds();
+
+        return Colis::ofCompagnie((int) $agent->compagnie_id)
+            ->where('statut', $statut)
+            ->when($gares !== [], fn (Builder $q) => $q->whereIn($statut === StatutColis::Enregistre ? 'gare_depart_id' : 'gare_arrivee_id', $gares));
+    }
+
     public function show(Request $request, string $code): JsonResponse
     {
         $agent = $this->agent($request);
 
-        return $this->successResponse($this->presenter($this->trouver($agent, $code, 'colis.envoi.view'), $agent));
+        try {
+            return $this->successResponse($this->presenter($this->trouver($agent, $code, 'colis.envoi.view'), $agent));
+        } catch (ColisException $e) {
+            return $this->refus($e);
+        }
     }
 
     public function load(Request $request, string $code): JsonResponse
@@ -109,15 +118,20 @@ class ColisController extends Controller
     private function agir(Request $request, string $code, string $permission, Closure $action, string $message): JsonResponse
     {
         $agent = $this->agent($request);
-        $colis = $this->trouver($agent, $code, $permission);
 
         try {
-            $colis = $action($colis, $agent);
+            $colis = $action($this->trouver($agent, $code, $permission), $agent);
         } catch (ColisException $e) {
-            return $this->errorResponse($e->getMessage(), 409);
+            return $this->refus($e);
         }
 
         return $this->successResponse($this->presenter($colis->load(self::RELATIONS), $agent), $message);
+    }
+
+    /** 409 : l'étape est refusée. 404 : le code n'existe pas. */
+    private function refus(ColisException $e): JsonResponse
+    {
+        return $this->errorResponse($e->getMessage(), $e->getCode() ?: 409);
     }
 
     private function agent(Request $request): User
@@ -131,7 +145,9 @@ class ColisController extends Controller
     {
         $this->exiger($agent, $permission);
         $colis = Colis::ofCompagnie((int) $agent->compagnie_id)->where('code', Colis::lireCode($code))->with(self::RELATIONS)->first();
-        abort_unless((bool) $colis, 404, 'Aucun colis de votre compagnie ne porte ce code.');
+        if (! $colis) {
+            throw new ColisException('Aucun colis de votre compagnie ne porte ce code.', 404);
+        }
         abort_unless($agent->hasPermission($permission, $colis), 403,
             'Ce colis va de '.$colis->gareDepart?->name.' à '.$colis->gareArrivee?->name.' : il ne concerne pas votre gare.');
 

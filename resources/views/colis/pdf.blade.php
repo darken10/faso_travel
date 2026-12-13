@@ -59,7 +59,7 @@
             <div class="petit">Code de retrait</div>
             <div class="chiffres">{{ $colis->code_retrait }}</div>
         </div>
-        <div class="petit">Donnez ce code au destinataire seulement : il permet d'emporter le colis. Suivez l'envoi dans l'application LIPTRA avec le numéro {{ $colis->codeLisible() }}.</div>
+        <div class="petit">Donnez ce code au destinataire seulement : il permet d'emporter le colis. Le destinataire est prévenu par message à l'arrivée.</div>
         <div class="petit" style="margin-top:6px">Agent : {{ $colis->user?->name }}</div>
     </div>
 </body>

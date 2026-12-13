@@ -45,6 +45,17 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
     ],
 
+    // Nexora transmet les SMS et WhatsApp. Les modèles ne servent que si WhatsApp passe par
+    // Meta Cloud API ; avec Evolution ou OpenWA, le texte libre suffit.
+    'nexora' => [
+        'url' => env('NEXORA_URL'),
+        'key' => env('NEXORA_API_KEY'),
+        'modeles' => [
+            'colis_arrive_destinataire' => env('NEXORA_MODELE_COLIS_DESTINATAIRE'),
+            'colis_arrive_expediteur' => env('NEXORA_MODELE_COLIS_EXPEDITEUR'),
+        ],
+    ],
+
     // Open-Meteo. L'adresse gratuite est réservée à un usage non commercial : en
     // production, renseigner l'adresse « customer- » et la clé de l'abonnement.
     'meteo' => [

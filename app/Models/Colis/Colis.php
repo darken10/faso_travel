@@ -3,7 +3,6 @@
 namespace App\Models\Colis;
 
 use App\Enums\StatutColis;
-use App\Helper\Telephone;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
@@ -76,6 +75,11 @@ class Colis extends Model
         return $this->hasMany(ColisEvenement::class)->orderBy('id');
     }
 
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ColisMessage::class)->orderBy('id');
+    }
+
     public function scopeOfCompagnie(Builder $query, int $compagnieId): Builder
     {
         return $query->where('colis.compagnie_id', $compagnieId);
@@ -85,41 +89,6 @@ class Colis extends Model
     public function scopeEncaisses(Builder $query): Builder
     {
         return $query->where('statut', '!=', StatutColis::Annule);
-    }
-
-    /** Colis envoyés ou attendus par ce voyageur. */
-    public function scopePourVoyageur(Builder $query, User $user): Builder
-    {
-        $telephone = self::telephoneVerifie($user);
-
-        return $telephone === null
-            ? $query->whereRaw('1 = 0')
-            : $query->where(fn (Builder $q) => $q->where('expediteur_telephone', $telephone)
-                ->orWhere('destinataire_telephone', $telephone));
-    }
-
-    /** sender | recipient | null */
-    public function roleDe(User $user): ?string
-    {
-        $telephone = self::telephoneVerifie($user);
-
-        return match (true) {
-            $telephone === null => null,
-            $this->destinataire_telephone === $telephone => 'recipient',
-            $this->expediteur_telephone === $telephone => 'sender',
-            default => null,
-        };
-    }
-
-    /**
-     * Un numéro simplement déclaré ne prouve rien : sans cette vérification, il suffirait
-     * de s'inscrire avec le numéro d'un destinataire pour lire son code de retrait.
-     */
-    public static function telephoneVerifie(User $user): ?string
-    {
-        return $user->phone_verified_at
-            ? Telephone::normaliser($user->numero, $user->numero_identifiant)
-            : null;
     }
 
     public function contenuQr(): string

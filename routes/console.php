@@ -53,3 +53,8 @@ Schedule::command('notifications:bon-voyage')
 Schedule::command('notifications:alertes-voyage')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// SMS et WhatsApp d'arrivée de colis : reprend ceux qui ne sont pas partis, suit les autres.
+Schedule::command('colis:envoyer-messages')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

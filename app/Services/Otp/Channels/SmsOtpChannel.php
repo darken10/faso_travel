@@ -34,6 +34,11 @@ class SmsOtpChannel extends AbstractOtpChannel
             case 'textbee':
                 $this->sendWithTextbee($user, $otp);
                 break;
+            case 'nexora':
+                app(\App\Services\Messagerie\NexoraClient::class)->envoyer(
+                    'SMS', ltrim((string) $this->fullPhone($user), '+'),
+                    "Votre code LIPTRA : {$otp}. Valable 10 minutes.", 'otp-'.\Illuminate\Support\Str::uuid());
+                break;
             default:
                 throw new \RuntimeException("Driver SMS inconnu : {$driver}");
         }

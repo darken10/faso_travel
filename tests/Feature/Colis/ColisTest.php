@@ -18,12 +18,10 @@ use App\Models\Ville\Ville;
 use App\Models\Voyage\Trajet;
 use App\Models\Voyage\Voyage;
 use App\Models\Voyage\VoyageInstance;
-use App\Notifications\Colis\ColisNotification;
 use App\Services\Colis\ColisService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -49,7 +47,6 @@ class ColisTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Notification::fake();
         $this->seed(PermissionSeeder::class);
         $this->seed(RoleSeeder::class);
 
@@ -182,34 +179,14 @@ class ColisTest extends TestCase
         $service->annuler($autre, $this->guichetier, 'Trop tard');
     }
 
-    public function test_seul_un_numero_verifie_rattache_un_colis_au_voyageur(): void
-    {
-        // Numéro local commençant par 0 : la colonne entière a perdu le zéro.
-        $verifie = User::factory()->create(['numero' => 1223344, 'phone_verified_at' => now()]);
-        $declare = User::factory()->create(['numero' => 1223344, 'phone_verified_at' => null]);
-        $colis = $this->enregistrer();
-
-        Notification::assertSentTo($verifie, ColisNotification::class, fn ($n) => $n->destinataire && ! str_contains(json_encode($n->toArray($verifie)), $colis->code_retrait));
-        Notification::assertNotSentTo($declare, ColisNotification::class);
-
-        Sanctum::actingAs($verifie);
-        $this->getJson('/api/v2/parcels')->assertOk()
-            ->assertJsonPath('data.parcels.0.details.pickup_code', $colis->code_retrait)
-            ->assertJsonPath('data.parcels.0.role', 'recipient');
-
-        Sanctum::actingAs($declare);
-        $this->getJson('/api/v2/parcels')->assertJsonPath('data.phone_verified', false)->assertJsonCount(0, 'data.parcels');
-        $this->getJson('/api/v2/parcels/'.strtolower($colis->codeLisible()))->assertOk()
-            ->assertJsonPath('data.code', $colis->code)->assertJsonPath('data.details', null);
-        $this->getJson('/api/v2/parcels/BOB000')->assertNotFound();
-    }
-
     public function test_l_application_agent_recoit_et_remet_un_colis_scanne(): void
     {
         $colis = app(ColisService::class)->embarquer($this->enregistrer(), $this->depart, $this->guichetier);
         Sanctum::actingAs($this->bagagiste);
 
         $this->getJson('/api/admin/parcels/summary')->assertJsonPath('data.can_deliver', true)->assertJsonPath('data.in_transit', 1);
+        $this->getJson('/api/admin/parcels?status=embarque')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', $colis->code);
+        $this->getJson('/api/admin/parcels?status=enregistre')->assertJsonCount(0, 'data');
         $this->getJson('/api/admin/parcels/'.urlencode($colis->contenuQr()))->assertOk()
             ->assertJsonPath('data.actions', ['receive'])->assertJsonMissing(['pickup_code' => $colis->code_retrait]);
         $this->postJson("/api/admin/parcels/{$colis->code}/receive")->assertOk()->assertJsonPath('data.actions', ['deliver']);
@@ -274,7 +251,7 @@ class ColisTest extends TestCase
         foreach (['70123456', '70 12 34 56', '+226 70123456', '0022670123456'] as $saisie) {
             $this->assertSame('22670123456', Telephone::normaliser($saisie));
         }
-        $this->assertSame('2250701234567', Telephone::normaliser(701234567, '+225'));
+        $this->assertSame('2250701234567', Telephone::normaliser('+225 07 01 23 45 67'));
         $this->assertSame('+226 70 12 34 56', Telephone::afficher('22670123456'));
     }
 }

@@ -34,6 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
                     ? $e->getCode()
                     : 500;
 
+                // abort(403), abort(429)… portent leur statut ici, jamais dans getCode().
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                    $statusCode = $e->getStatusCode();
+                }
+
                 $response = [
                     'success' => false,
                     'message' => $e->getMessage(),
