@@ -78,6 +78,12 @@ class BordereauVersementService
 
         if ($bordereau->wasRecentlyCreated) {
             $this->journal->log('caisse.bordereau.emit', $bordereau, [], $bordereau->attributesToArray(), $note);
+            $bordereau->refresh();
+            BordereauNotification::prevenir($bordereau->compagnie_id, $bordereau->permissionDecision(), $emetteur, new BordereauNotification(
+                'Versement à recevoir',
+                "{$emetteur->name} présente le bordereau {$bordereau->numero}, ".Montant::fcfa($bordereau->montant_declare).'.',
+                'bordereaux-versement/'.$bordereau->id,
+            ));
         }
 
         return $bordereau->refresh();

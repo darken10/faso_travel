@@ -2,63 +2,39 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
 use App\Services\V2\NotificationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
-    protected $notificationService;
+    public function __construct(private readonly NotificationService $notifications) {}
 
-    public function __construct(NotificationService $notificationService)
-    {
-        $this->notificationService = $notificationService;
-    }
-
-    /**
-     * Get all notifications for the authenticated user
-     */
     public function index(Request $request): JsonResponse
     {
-        $perPage = $request->get('per_page', 15);
-        $notifications = $this->notificationService->getUserNotifications($perPage);
-        return response()->json($notifications);
+        $liste = $this->notifications->liste($request->user(), $request->integer('per_page', 15));
+
+        return response()->json([...$liste->toArray(), 'unread_count' => $this->notifications->nonLues($request->user())]);
     }
 
-    /**
-     * Mark a notification as read
-     */
-    public function markAsRead(int $id): JsonResponse
+    public function markAsRead(Request $request, string $id): JsonResponse
     {
-        $notification = $this->notificationService->markAsRead($id);
-        return response()->json($notification);
+        return response()->json($this->notifications->lire($request->user(), $id));
     }
 
-    /**
-     * Mark all notifications as read
-     */
-    public function markAllAsRead(): JsonResponse
+    public function markAllAsRead(Request $request): JsonResponse
     {
-        $count = $this->notificationService->markAllAsRead();
-        return response()->json(['count' => $count]);
+        return response()->json(['count' => $this->notifications->toutLire($request->user())]);
     }
 
-    /**
-     * Delete a notification
-     */
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, string $id): JsonResponse
     {
-        $result = $this->notificationService->deleteNotification($id);
-        return response()->json(['deleted' => $result]);
+        return response()->json(['deleted' => $this->notifications->supprimer($request->user(), $id)]);
     }
 
-    /**
-     * Delete all notifications for the authenticated user
-     */
-    public function destroyAll(): JsonResponse
+    public function destroyAll(Request $request): JsonResponse
     {
-        $count = $this->notificationService->deleteAllNotifications();
-        return response()->json(['count' => $count]);
+        return response()->json(['count' => $this->notifications->toutSupprimer($request->user())]);
     }
 }

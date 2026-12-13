@@ -89,7 +89,7 @@ class BordereauVersementTest extends TestCase
 
         $bordereau = $this->service->corriger($bordereau, $this->agent, 9500, 'Montant recompté.', 'Billet de 5 000 F égaré.');
         $this->assertSame([StatutBordereauVersement::Emis, 9500, 2], [$bordereau->statut, $bordereau->montant_declare, $bordereau->version]);
-        $this->assertSame('Bordereau corrigé', $this->finance->notifications()->sole()->data['title']);
+        $this->assertEqualsCanonicalizing(['Versement à recevoir', 'Bordereau corrigé'], $this->finance->notifications()->get()->pluck('data.title')->all());
     }
 
     public function test_un_recapitulatif_rejete_rend_ses_bordereaux_et_garde_ses_montants(): void
@@ -180,7 +180,7 @@ class BordereauVersementTest extends TestCase
             ->set('motif_ecart', 'Monnaie non réclamée par un client.')->call('fermerCaisse')->assertHasNoErrors();
         $bordereau = $this->service->emettre($caisse->refresh(), $this->agent);
         $this->assertSame('Monnaie non réclamée par un client.', $bordereau->motif_ecart);
-        $this->assertStringContainsString('Monnaie non réclamée', view('exports.partials.bordereau-corps', ['bordereau' => $bordereau, 'ventes' => collect(), 'ligne' => null])->render());
+        $this->assertStringContainsString('Monnaie non réclamée', view('exports.partials.bordereau-corps', ['bordereau' => $bordereau, 'ventes' => collect(), 'sorties' => collect(), 'activite' => ['operations' => collect(), 'resume' => [], 'stocks' => []], 'ligne' => null, 'compagnie' => $this->compagnie])->render());
 
         // Caisse fermée avant cette règle : le motif se demande à l'émission.
         $ancienne = $this->caisse();

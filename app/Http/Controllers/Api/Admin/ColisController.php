@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Voyage\VoyageInstance;
 use App\Services\Colis\ColisEnvoiService;
 use App\Traits\ApiResponse;
+use App\Traits\TravailleAuQuai;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -29,8 +30,7 @@ use Illuminate\Http\Request;
 class ColisController extends Controller
 {
     use ApiResponse;
-
-    private const RELATIONS = ['gareDepart.ville', 'gareArrivee.ville', 'gareActuelle.ville'];
+    use TravailleAuQuai;
 
     private const RELATIONS_ENVOI = ['gareDepart.ville', 'gareArrivee.ville', 'voyageInstance.care'];
 
@@ -47,8 +47,9 @@ class ColisController extends Controller
         return $this->successResponse([
             'can_view' => $acces,
             'can_scan' => $agent->hasPermission('colis.envoi.load'),
+            'can_scan_luggage' => $agent->hasPermission('embarquement.bagage.load'),
             'can_scan_tickets' => ! BilletsInterditsAuxAgentsColis::concerne($agent),
-            'stations' => $acces ? $this->mesGares($agent)->map(fn (Gare $g): array => $this->gare($g))->values() : [],
+            'stations' => $acces || $agent->hasPermission('embarquement.bagage.load') ? $this->mesGares($agent)->map(fn (Gare $g): array => $this->gare($g))->values() : [],
             'to_load' => $compter(StatutColis::aExpedier(), 'gare_actuelle_id'),
             'in_transit' => $compter([StatutColis::Embarque], 'gare_arrivee_id'),
             'missing' => $compter([StatutColis::Manquant], 'gare_actuelle_id'),
@@ -163,7 +164,7 @@ class ColisController extends Controller
         $agent = $this->agent($request);
 
         return $this->repondre(function () use ($agent, $envoi): JsonResponse {
-            $manquants = $this->envois->terminerArrivee($this->trouverEnvoi($agent, $envoi), $agent)->load(self::RELATIONS);
+            $manquants = $this->envois->terminerArrivee($this->trouverEnvoi($agent, $envoi), $agent)->load($this->relationsColis);
 
             return $this->successResponse(['missing' => $manquants->map(fn (Colis $c): array => $this->presenter($c))->values()]);
         });
@@ -178,7 +179,7 @@ class ColisController extends Controller
 
         $colis = $this->dansMesGares(Colis::ofCompagnie((int) $agent->compagnie_id)
             ->whereIn('statut', $statut === 'missing' ? [StatutColis::Manquant] : StatutColis::aExpedier()), $agent, 'gare_actuelle_id')
-            ->with(self::RELATIONS)->orderBy('id')->limit(200)->get();
+            ->with($this->relationsColis)->orderBy('id')->limit(200)->get();
 
         return $this->successResponse($colis->map(fn (Colis $c): array => $this->presenter($c))->values());
     }
@@ -198,7 +199,7 @@ class ColisController extends Controller
         $this->exiger($agent, 'colis.envoi.load');
 
         return $this->repondre(function () use ($action, $agent, $resultat): JsonResponse {
-            $colis = $action($agent)->load(self::RELATIONS);
+            $colis = $action($agent)->load($this->relationsColis);
 
             return $this->successResponse([
                 'result' => $resultat ?? ($colis->statut === StatutColis::Arrive ? 'arrived' : 'wrong_station'),
@@ -223,55 +224,6 @@ class ColisController extends Controller
         }
     }
 
-    private function agent(Request $request): User
-    {
-        abort_if($request->user()->compagnie_id === null, 403, 'Compte non associé à une compagnie.');
-
-        return $request->user();
-    }
-
-    private function exiger(User $agent, string $permission): void
-    {
-        abort_unless($agent->hasPermission($permission), 403, 'Votre rôle ne vous permet pas de gérer les colis.');
-    }
-
-    /** Un colis égaré peut surgir dans n'importe quelle gare : seule la compagnie borne la recherche. */
-    private function trouver(User $agent, string $code): Colis
-    {
-        return Colis::ofCompagnie((int) $agent->compagnie_id)->where('code', Colis::lireCode($code))->with(self::RELATIONS)->first()
-            ?? throw new ColisException('Aucun colis de votre compagnie ne porte ce code.', 404);
-    }
-
-    private function trouverEnvoi(User $agent, int $id): ColisEnvoi
-    {
-        $this->exiger($agent, 'colis.envoi.load');
-        $envoi = ColisEnvoi::ofCompagnie((int) $agent->compagnie_id)->findOrFail($id);
-        abort_unless($agent->hasPermission('colis.envoi.load', $envoi), 403, 'Cet envoi ne concerne pas votre gare.');
-
-        return $envoi;
-    }
-
-    private function dansMesGares(Builder $requete, User $agent, string $colonne): Builder
-    {
-        return $requete->when($agent->gareIds() !== [], fn (Builder $q) => $q->whereIn($colonne, $agent->gareIds()));
-    }
-
-    /** @return \Illuminate\Support\Collection<int, Gare> */
-    private function garesCompagnie(User $agent)
-    {
-        return Gare::withoutGlobalScopes()->with('ville')
-            ->where(fn ($q) => $q->where('compagnie_id', $agent->compagnie_id)->orWhere('is_default', true))->orderBy('name')->get();
-    }
-
-    /** @return \Illuminate\Support\Collection<int, Gare> */
-    private function mesGares(User $agent)
-    {
-        $gares = $this->garesCompagnie($agent);
-
-        return $agent->gareIds() === [] ? $gares : $gares->whereIn('id', $agent->gareIds())
-            ->sortByDesc(fn (Gare $g): bool => $g->id === $agent->garePrincipale()?->id);
-    }
-
     private function envoi(ColisEnvoi $envoi): JsonResponse
     {
         $envoi = ColisEnvoi::avecCompteurs()->with([...self::RELATIONS_ENVOI, 'lignes.colis.gareDepart.ville', 'lignes.colis.gareArrivee.ville', 'lignes.colis.gareActuelle.ville'])
@@ -280,12 +232,6 @@ class ColisController extends Controller
         return $this->successResponse($this->presenterEnvoi($envoi) + [
             'parcels' => $envoi->lignes->map(fn (ColisEnvoiLigne $l): array => ['line_status' => $l->statut] + $this->presenter($l->colis))->values(),
         ]);
-    }
-
-    /** @return array{id: int, name: string, city: string|null} */
-    private function gare(Gare $gare): array
-    {
-        return ['id' => (int) $gare->id, 'name' => $gare->name, 'city' => $gare->ville?->name];
     }
 
     /** @return array<string, mixed> */
@@ -301,23 +247,6 @@ class ColisController extends Controller
             'departed_at' => $envoi->parti_at?->toIso8601String(),
             'total' => (int) $envoi->lignes_count,
             'received' => (int) $envoi->recus_count,
-        ];
-    }
-
-    /** Ni téléphone ni valeur déclarée : l'agent de quai n'en a pas besoin. @return array<string, mixed> */
-    private function presenter(Colis $colis): array
-    {
-        return [
-            'code' => $colis->code,
-            'status' => $colis->statut->value,
-            'status_label' => $colis->statut->label(),
-            'from' => $this->gare($colis->gareDepart),
-            'to' => $this->gare($colis->gareArrivee),
-            'current' => $colis->gareActuelle ? $this->gare($colis->gareActuelle) : null,
-            'description' => $colis->description,
-            'kind' => $colis->nature,
-            'weight' => $colis->poids,
-            'recipient_name' => $colis->destinataire_nom,
         ];
     }
 }

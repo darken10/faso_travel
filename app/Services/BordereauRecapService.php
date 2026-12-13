@@ -10,6 +10,7 @@ use App\Models\Finance\Recette;
 use App\Models\User;
 use App\Notifications\BordereauNotification;
 use App\Services\Audit\AuditLogger;
+use App\Support\Montant;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -85,6 +86,11 @@ class BordereauRecapService
             'montant_recu' => $recap->montant_recu,
             'bordereaux' => $recap->lignes()->with('bordereau')->get()->pluck('bordereau.numero')->implode(', '),
         ], $note ?: null);
+        BordereauNotification::prevenir($recap->compagnie_id, $recap->circuit->permissionValidation(), $finance, new BordereauNotification(
+            'Versements à valider',
+            "{$finance->name} transmet le récapitulatif {$recap->numero}, ".Montant::fcfa($recap->montant_recu).'.',
+            'bordereaux-recap/'.$recap->id,
+        ));
 
         return $recap;
     }

@@ -25,7 +25,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach($activite['operations'] as $i => $o)
                         <tr wire:key="op-{{ $i }}" class="hover:bg-gray-50">
-                            <td class="px-4 py-3"><x-panel.badge :color="$o['statut']->color()" size="xs">{{ $o['operation'] }}</x-panel.badge><span class="block text-xs text-gray-500 mt-1">{{ $o['date']?->format('d/m à H:i') }}</span></td>
+                            <td class="px-4 py-3"><x-panel.badge :color="['Dépôt' => 'blue', 'Remise' => 'green'][$o['operation']] ?? 'red'" size="xs">{{ $o['operation'] }}</x-panel.badge><span class="block text-xs text-gray-500 mt-1">{{ $o['date']?->format('d/m à H:i') }}</span></td>
                             <td class="px-4 py-3"><a href="{{ route('panel.compagnie.colis.show', $o['colis_id']) }}" class="font-semibold text-gray-800 hover:text-blue-700 whitespace-nowrap">{{ $o['reference'] }}</a><span class="block text-xs text-gray-500">{{ Str::limit($o['contenu'], 40) }}</span></td>
                             <td class="px-4 py-3 text-gray-800">{{ $o['personne'] }}@if($o['sans_code'])<span class="block text-xs text-amber-700">sur pièce d'identité, sans code</span>@endif</td>
                             <td class="px-4 py-3 text-gray-600">{{ $o['trajet'] }}</td>

@@ -63,7 +63,7 @@
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <p class="text-xs text-gray-500 mb-1">Montant attendu</p>
             <p class="text-xl font-bold text-green-600">{{ number_format($caisse->calculerMontantAttendu(), 0, ',', ' ') }} F</p>
-            @if($sorties = $caisse->totalSorties())<p class="text-xs text-gray-500 mt-1">après {{ number_format($sorties, 0, ',', ' ') }} F de dédommagements versés</p>@endif
+            @if($totalSorties = $caisse->totalSorties())<p class="text-xs text-gray-500 mt-1">après {{ number_format($totalSorties, 0, ',', ' ') }} F de dédommagements versés</p>@endif
         </div>
         @if(!$isOpen)
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">

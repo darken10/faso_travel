@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Divers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket\Ticket;
+use App\Support\BoiteNotifications;
 use App\Support\Espaces;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -15,13 +16,13 @@ class NotificationsController extends Controller
     function allNotifications(): View|Factory|Application
     {
         return view('divers.notifications-liste',[
-            'notifications' => \Auth::user()->notifications()->latest()->get(),
+            'notifications' => BoiteNotifications::pour(\Auth::user(), 'client')->limit(200)->get(),
         ]);
     }
 
     function markAllAsRead(): RedirectResponse
     {
-        \Auth::user()->unreadNotifications->markAsRead();
+        BoiteNotifications::toutLire(\Auth::user(), 'client');
 
         return back()->with('success', 'Toutes vos notifications ont été marquées comme lues.');
     }
@@ -31,11 +32,13 @@ class NotificationsController extends Controller
         $notification = \Auth::user()->notifications()->findOrFail($notificationId);
         $notification->markAsRead();
 
+        // Lien d'un ancien courriel ou d'un onglet resté ouvert : le travail se lit dans le panneau.
         if (isset($notification->data['chemin_compagnie'])) {
             return redirect(Espaces::url('compagnie', $notification->data['chemin_compagnie']));
         }
 
-        $ticket = Ticket::findOrFail($notification->data['ticket_id']);
-        return to_route('ticket.show-ticket', $ticket);
+        $ticket = Ticket::find(BoiteNotifications::ticketId($notification));
+
+        return $ticket ? to_route('ticket.show-ticket', $ticket) : to_route('user.notifications');
     }
 }

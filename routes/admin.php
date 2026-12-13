@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\Admin\VoyageTicketController;
 use App\Http\Controllers\Api\Admin\TicketController;
 use App\Http\Controllers\Api\Admin\SyncController;
 use App\Http\Controllers\Api\Admin\AgentAuthController;
+use App\Http\Controllers\Api\Admin\BagageController;
 use App\Http\Controllers\Api\Admin\ColisController;
+use App\Http\Controllers\Api\Admin\ScanQuaiController;
 use App\Http\Middleware\BilletsInterditsAuxAgentsColis;
 
 
@@ -67,6 +69,15 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
         });
         Route::get('/{code}', 'show')->name('show');
     });
+
+    // ─── Bagages des passagers ────────────────────────────────────────────────
+    Route::prefix('/luggage')->name('luggage.')->controller(BagageController::class)->group(function () {
+        Route::get('/trips', 'trips')->name('trips');
+        Route::get('/trips/{instance}', 'trip')->name('trip');
+    });
+
+    // Colis et bagages scannés, un par un ou par lot au retour du réseau.
+    Route::post('/dock/scans', [ScanQuaiController::class, 'store'])->middleware('throttle:180,1')->name('dock.scans');
 
     // ─── Sync ─────────────────────────────────────────────────────────────────
     Route::prefix('/sync')->name('sync.')->middleware(BilletsInterditsAuxAgentsColis::class)->group(function () {

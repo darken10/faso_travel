@@ -3,7 +3,7 @@
 namespace App\Rbac;
 
 /**
- * Les vingt rôles gabarits du § 4 de ROLES_ET_PERMISSIONS.md, avec leurs permissions
+ * Les vingt et un rôles gabarits du § 4 de ROLES_ET_PERMISSIONS.md, avec leurs permissions
  * et la portée de chacune.
  *
  * Lecture des symboles des matrices du § 5 :

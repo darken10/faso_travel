@@ -106,7 +106,7 @@ class CatalogueTest extends TestCase
         $this->assertSame($pivots, \DB::table('permission_role')->count());
     }
 
-    public function test_vingt_roles_gabarits_sont_crees(): void
+    public function test_vingt_et_un_roles_gabarits_sont_crees(): void
     {
         $this->seedRbac();
 
@@ -117,7 +117,7 @@ class CatalogueTest extends TestCase
             $this->assertTrue($role->is_system, "Le rôle gabarit {$nom} devrait être système.");
         }
 
-        $this->assertCount(20, RoleGabarits::noms());
+        $this->assertCount(21, RoleGabarits::noms());
     }
 
     public function test_les_roles_historiques_sont_conserves(): void
@@ -142,6 +142,7 @@ class CatalogueTest extends TestCase
             'caisse.session.forceClose',
             'caisse.ecart.validate',
             'caisse.bordereau.receive',
+            'caisse.bordereau.collect',
             'caisse.bordereau.transfer',
             'caisse.bordereau.account',
             'finance.recette.delete',
@@ -151,6 +152,9 @@ class CatalogueTest extends TestCase
             'crm.fidelite.adjust',
             'embarquement.conflit.resolve',
             'colis.envoi.cancel',
+            'colis.litige.manage',
+            'colis.litige.pay',
+            'embarquement.bagage.cancel',
         ];
 
         $sensibles = PermissionCatalogue::sensibles();
@@ -188,7 +192,7 @@ class CatalogueTest extends TestCase
 
     public function test_les_portees_gare_ne_concernent_que_des_roles_de_terrain(): void
     {
-        $terrain = ['chef_gare', 'guichetier', 'agent_embarquement', 'bagagiste'];
+        $terrain = ['chef_gare', 'guichetier', 'guichetier_colis', 'agent_embarquement', 'bagagiste'];
 
         foreach (RoleGabarits::tous() as $gabarit) {
             foreach ($gabarit['permissions'] as $nom => $portee) {

@@ -2,98 +2,64 @@
 
 namespace App\Services\V2;
 
-use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use App\Support\BoiteNotifications;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Pagination\LengthAwarePaginator;
 
+/** Notifications de l'application des voyageurs. Celles du travail restent dans le panneau. */
 class NotificationService
 {
-    /**
-     * Get all notifications for the authenticated user
-     *
-     * @param int $perPage
-     * @return LengthAwarePaginator
-     */
-    public function getUserNotifications(int $perPage = 15): LengthAwarePaginator
+    public function liste(User $user, int $parPage = 15): LengthAwarePaginator
     {
-        return  Auth::user()->notifications()
-            ->orderBy('created_at', 'desc')
-            ->paginate($perPage);
+        return BoiteNotifications::pour($user, 'client')->paginate(min(max($parPage, 1), 50))->through($this->presenter(...));
     }
-    
-    /**
-     * Mark a notification as read
-     *
-     * @param int $notificationId
-     * @return Notification
-     */
-    public function markAsRead(int $notificationId)
+
+    public function nonLues(User $user): int
     {
-        $notification = Auth::user()->notifications()
-            ->where('id', $notificationId)
-            ->firstOrFail();
-            
-        $notification->read_at = Carbon::now();
-        $notification->save();
-        
-        return $notification;
+        return BoiteNotifications::nonLues($user, 'client');
     }
-    
-    /**
-     * Mark all notifications as read
-     *
-     * @return int Number of notifications marked as read
-     */
-    public function markAllAsRead(): int
+
+    /** @return array<string, mixed> */
+    public function lire(User $user, string $id): array
     {
-        return Auth::user()->notifications()
-            ->whereNull('read_at')
-            ->update(['read_at' => Carbon::now()]);
+        $notification = BoiteNotifications::pour($user, 'client')->findOrFail($id);
+        $notification->markAsRead();
+
+        return $this->presenter($notification);
     }
-    
-    /**
-     * Delete a notification
-     *
-     * @param int $notificationId
-     * @return bool
-     */
-    public function deleteNotification(int $notificationId): bool
+
+    public function toutLire(User $user): int
     {
-        $notification = Auth::user()->notifications()
-            ->where('id', $notificationId)
-            ->firstOrFail();
-            
-        return $notification->delete();
+        return BoiteNotifications::toutLire($user, 'client');
     }
-    
-    /**
-     * Delete all notifications for the authenticated user
-     *
-     * @return int Number of notifications deleted
-     */
-    public function deleteAllNotifications(): int
+
+    public function supprimer(User $user, string $id): bool
     {
-        return Auth::user()->notifications()->delete();
+        return (bool) BoiteNotifications::pour($user, 'client')->findOrFail($id)->delete();
     }
-    
-  /*   /* *
-     * Create a notification
-     *
-     * @param int $userId
-     * @param string $type
-     * @param string $message
-     * @param array $data
-     
-    public function createNotification(int $userId, string $type, string $message, array $data = [])
+
+    public function toutSupprimer(User $user): int
     {
-        $notification = new Notification();
-        $notification->user_id = $userId;
-        $notification->type = $type;
-        $notification->message = $message;
-        $notification->data = json_encode($data);
-        $notification->save();
-        
-        return $notification;
-    } */
+        return BoiteNotifications::pour($user, 'client')->delete();
+    }
+
+    /** @return array{id: string, title: string, message: string, type: string, kind: string, read: bool, created_at: string|null, ticket_id: string|null, trip_id: string|null} */
+    private function presenter(DatabaseNotification $n): array
+    {
+        $lisible = BoiteNotifications::lisible($n);
+        $voyage = $n->data['trip_id'] ?? null;
+
+        return [
+            'id' => $n->id,
+            'title' => $lisible['titre'],
+            'message' => $lisible['message'],
+            'type' => BoiteNotifications::ton($n),
+            'kind' => (string) ($n->data['type'] ?? ''),
+            'read' => $lisible['lue'],
+            'created_at' => $n->created_at?->toIso8601String(),
+            'ticket_id' => BoiteNotifications::ticketId($n),
+            'trip_id' => is_scalar($voyage) ? (string) $voyage : null,
+        ];
+    }
 }

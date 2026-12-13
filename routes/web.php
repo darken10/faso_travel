@@ -166,6 +166,8 @@ Route::get('/qr/{code}', [\App\Http\Controllers\Ticket\QrCodeImageController::cl
 // ════════════════════════════════════════════════════════════════════════════
 Route::domain('admin.'.$domain)->name('panel.admin.')->middleware(['auth', 'verified', 'panel.admin'])->group(function () {
     Route::get('/', \App\Livewire\Admin\Dashboard::class)->name('dashboard')->middleware('can.rbac:platform.stats.view');
+    // Chacun n'y voit que ses propres notifications : le panneau lui-même suffit comme droit.
+    Route::get('/notifications', \App\Livewire\Notifications\NotificationsPanneau::class)->name('notifications');
     Route::get('/pays', \App\Livewire\Admin\PaysManager::class)->name('pays')->middleware('can.rbac:platform.pays.manage');
     Route::get('/regions', \App\Livewire\Admin\RegionManager::class)->name('regions')->middleware('can.rbac:platform.region.manage');
     Route::get('/villes', \App\Livewire\Admin\VilleManager::class)->name('villes')->middleware('can.rbac:platform.ville.manage');
@@ -181,6 +183,8 @@ Route::domain('admin.'.$domain)->name('panel.admin.')->middleware(['auth', 'veri
 // ════════════════════════════════════════════════════════════════════════════
 Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth', 'verified', 'panel.compagnie'])->group(function () {
     Route::get('/', \App\Livewire\Compagnie\Dashboard::class)->name('dashboard')->middleware('can.rbac:compagnie.dashboard.view');
+    // Chacun n'y voit que ses propres notifications : le panneau lui-même suffit comme droit.
+    Route::get('/notifications', \App\Livewire\Notifications\NotificationsPanneau::class)->name('notifications');
 
     // ─── Voyage ───────────────────────────────────────────────────────────
     Route::get('/trajets', \App\Livewire\Compagnie\Voyage\TrajetManager::class)->name('trajets')->middleware('can.rbac:voyage.trajet.view');
