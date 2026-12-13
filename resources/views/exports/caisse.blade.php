@@ -4,7 +4,7 @@
 @section('contenu')
     <table class="faits"><tr>
         <td><div class="l">Guichetier</div><div class="v">{{ $caisse->user?->name }}</div></td>
-        <td><div class="l">Gare</div><div class="v">{{ $caisse->user?->gares->pluck('name')->implode(', ') ?: 'Non précisée' }}</div></td>
+        <td><div class="l">Gare</div><div class="v">{{ $caisse->nomGare() }}</div></td>
         <td><div class="l">Ouverte le</div><div class="v">{{ $caisse->opened_at?->format('d/m/Y à H:i') }}</div></td>
         <td><div class="l">Clôturée le</div><div class="v">{{ $caisse->closed_at?->format('d/m/Y à H:i') ?? 'En cours' }}</div></td>
     </tr></table>
@@ -25,10 +25,15 @@
     </table>
     @if($caisse->note_fermeture)<p class="note"><strong>Note de clôture :</strong> {{ $caisse->note_fermeture }}</p>@endif
 
+    @include('exports.partials.activite-colis')
+    @include('exports.partials.billetage', ['billetage' => $caisse->montant_fermeture === null ? [] : $caisse->billetagePour($caisse->montant_fermeture)])
+
     <table class="visas"><tr>
         <td style="width: 50%;"><div class="role">Le guichetier</div>{{ $caisse->user?->name }}</td>
         <td style="width: 50%;"><div class="role">Le responsable</div></td>
     </tr></table>
 
-    @include('exports.partials.ventes', ['origine' => 'caisse de '.$caisse->user?->name.' du '.$caisse->opened_at?->format('d/m/Y')])
+    @php $origine = 'caisse de '.$caisse->user?->name.' du '.$caisse->opened_at?->format('d/m/Y'); @endphp
+    @include('exports.partials.ventes')
+    @include('exports.partials.operations-colis')
 @endsection

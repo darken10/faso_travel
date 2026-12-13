@@ -2,6 +2,7 @@
 
 namespace App\Models\Finance;
 
+use App\Enums\CircuitVersement;
 use App\Enums\StatutBordereauRecap;
 use App\Models\Compagnie\Compagnie;
 use App\Models\User;
@@ -11,13 +12,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
 
-/** Récapitulatif que l'agent financier présente à la comptabilité, bordereaux joints. */
+/** Récapitulatif des versements qu'une personne a comptés et transmet à l'étape suivante, bordereaux joints. */
 class BordereauRecap extends Model
 {
     protected $table = 'bordereaux_recap';
 
     protected $fillable = [
-        'compagnie_id', 'numero', 'statut', 'montant_declare', 'montant_recu', 'montant_comptabilise',
+        'compagnie_id', 'numero', 'statut', 'circuit', 'montant_declare', 'montant_recu', 'montant_comptabilise',
         'reference_comptable', 'note', 'emitted_by_id', 'emitted_at', 'accounted_by_id', 'accounted_at',
         'note_comptabilite', 'rejected_by_id', 'rejected_at', 'motif_rejet', 'remplace_id', 'recette_id',
     ];
@@ -26,6 +27,7 @@ class BordereauRecap extends Model
     {
         return [
             'statut' => StatutBordereauRecap::class,
+            'circuit' => CircuitVersement::class,
             'montant_declare' => 'integer',
             'montant_recu' => 'integer',
             'montant_comptabilise' => 'integer',

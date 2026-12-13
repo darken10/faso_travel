@@ -12,7 +12,7 @@
         <td><div class="l">Bordereaux joints</div><div class="v">{{ $recap->lignes->count() }}</div></td>
         <td><div class="l">Référence comptable</div><div class="v">{{ $recap->reference_comptable ?: 'Aucune' }}</div></td>
     </tr></table>
-    @if($recap->remplace)<p class="note">Remplace le récapitulatif {{ $recap->remplace->numero }}, rejeté par la comptabilité.</p>@endif
+    @if($recap->remplace)<p class="note">Remplace le récapitulatif {{ $recap->remplace->numero }}, rejeté par {{ $recap->circuit->valideur() }}.</p>@endif
 
     <h2>Versements des guichetiers</h2>
     <table class="liste">
@@ -44,22 +44,24 @@
         <div class="arrete">Arrêté le présent récapitulatif à la somme de : <strong>{{ $lettres }}</strong>.</div>
     @endif
     @if($recap->montant_comptabilise !== null)
-        <p class="note"><strong>Montant comptabilisé :</strong> {{ Montant::fcfa($recap->montant_comptabilise) }}</p>
+        <p class="note"><strong>{{ $recap->circuit->finitEnFinance() ? 'Montant clôturé' : 'Montant comptabilisé' }} :</strong> {{ Montant::fcfa($recap->montant_comptabilise) }}</p>
     @endif
-    @if($recap->note)<p class="note"><strong>Note de l'agent financier :</strong> {{ $recap->note }}</p>@endif
-    @if($recap->note_comptabilite)<p class="note"><strong>Note de la comptabilité :</strong> {{ $recap->note_comptabilite }}</p>@endif
+    @if($recap->note)<p class="note"><strong>Note de {{ $recap->emetteur?->name }} :</strong> {{ $recap->note }}</p>@endif
+    @if($recap->note_comptabilite)<p class="note"><strong>Note à la clôture :</strong> {{ $recap->note_comptabilite }}</p>@endif
 
     <table class="visas"><tr>
-        <td style="width: 50%;"><div class="role">L'agent financier</div>{{ $recap->emetteur?->name }}<br>{{ $recap->emitted_at->format('d/m/Y à H:i') }}</td>
-        <td style="width: 50%;"><div class="role">La comptabilité</div>{{ $recap->comptable?->name }}<br>{{ $recap->accounted_at?->format('d/m/Y à H:i') }}</td>
+        <td style="width: 50%;"><div class="role">{{ ucfirst($recap->circuit->receveur()) }}</div>{{ $recap->emetteur?->name }}<br>{{ $recap->emitted_at->format('d/m/Y à H:i') }}</td>
+        <td style="width: 50%;"><div class="role">{{ ucfirst($recap->circuit->valideur()) }}</div>{{ $recap->comptable?->name }}<br>{{ $recap->accounted_at?->format('d/m/Y à H:i') }}</td>
     </tr></table>
 
     @foreach($recap->lignes as $ligne)
         <div class="suite">
             @include('exports.partials.entete', ['titre' => 'Pièce jointe '.$loop->iteration.' sur '.$loop->count])
             <h2 style="font-size: 15px; margin-top: 0;">Bordereau {{ $ligne->bordereau->numero }}</h2>
-            @include('exports.partials.bordereau-corps', ['bordereau' => $ligne->bordereau, 'ventes' => $ventes[$ligne->bordereau_id], 'sorties' => $sorties[$ligne->bordereau_id]])
+            @include('exports.partials.bordereau-corps', ['bordereau' => $ligne->bordereau, 'ventes' => $ventes[$ligne->bordereau_id], 'sorties' => $sorties[$ligne->bordereau_id], 'activite' => $activites[$ligne->bordereau_id]])
         </div>
-        @include('exports.partials.ventes', ['ventes' => $ventes[$ligne->bordereau_id], 'sorties' => $sorties[$ligne->bordereau_id], 'origine' => 'bordereau '.$ligne->bordereau->numero.', '.$ligne->bordereau->emetteur?->name])
+        @php $origine = 'bordereau '.$ligne->bordereau->numero.', '.$ligne->bordereau->emetteur?->name; @endphp
+        @include('exports.partials.ventes', ['ventes' => $ventes[$ligne->bordereau_id], 'sorties' => $sorties[$ligne->bordereau_id]])
+        @include('exports.partials.operations-colis', ['activite' => $activites[$ligne->bordereau_id]])
     @endforeach
 @endsection

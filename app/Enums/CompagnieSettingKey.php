@@ -315,12 +315,9 @@ enum CompagnieSettingKey: string
             ),
             self::CIRCUIT_VERSEMENT => $this->make(
                 CompagnieSettingType::Select, CompagnieSettingGroup::Paiement,
-                'Circuit des bordereaux de versement', 'finance',
-                help: 'Qui reçoit les espèces du guichetier. Le changement vaut pour les prochains bordereaux.',
-                options: [
-                    'finance' => 'Guichetier, puis agent financier, puis comptabilité',
-                    'direct' => 'Guichetier, puis directement la comptabilité',
-                ],
+                'Circuit des bordereaux de versement', CircuitVersement::Finance->value,
+                help: 'À qui le guichetier remet ses espèces, puis qui clôt le versement. Le changement vaut pour les prochains bordereaux.',
+                options: CircuitVersement::options(),
             ),
 
             // ── Tickets ──────────────────────────────────────────────────────

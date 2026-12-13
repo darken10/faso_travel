@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
             <h1 class="text-xl font-semibold text-gray-800">Bordereaux de versement</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Chaque caisse clôturée, de sa remise jusqu'à la comptabilité.</p>
+            <p class="text-sm text-gray-500 mt-0.5">Chaque caisse clôturée, de la remise des espèces à leur validation finale.</p>
         </div>
         <div class="flex items-center gap-2">
             <label for="filtre-statut" class="sr-only">Statut</label>
@@ -39,7 +39,7 @@
                         <td class="px-4 py-3 text-gray-800">{{ $bordereau->emetteur?->name }}</td>
                         <td class="px-4 py-3 text-right font-semibold text-gray-800 whitespace-nowrap">{{ Montant::fcfa($bordereau->montant_declare) }}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap {{ ($bordereau->ecartReception() ?? 0) < 0 ? 'text-red-700 font-semibold' : 'text-gray-700' }}">{{ Montant::fcfa($bordereau->montant_recu) }}</td>
-                        <td class="px-4 py-3"><x-panel.badge :color="$bordereau->statut->color()" size="xs" class="whitespace-nowrap">{{ $bordereau->statut->label() }}</x-panel.badge></td>
+                        <td class="px-4 py-3"><x-panel.badge :color="$bordereau->statut->color()" size="xs" class="whitespace-nowrap">{{ $bordereau->statut->label($bordereau->circuit) }}</x-panel.badge></td>
                         <td class="px-4 py-3">
                             <div class="flex items-center justify-end gap-2">
                                 @foreach($this->actionsPossibles($bordereau) as $action => $libelle)

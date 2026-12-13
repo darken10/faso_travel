@@ -131,14 +131,14 @@ class BordereauVersement extends Model
         return $this->montant_comptabilise === null ? null : $this->montant_comptabilise - ($this->montant_recu ?? $this->montant_declare);
     }
 
-    /** Le versement va droit à la comptabilité, sans passer par un agent financier. */
+    /** Le versement va droit à celui qui le clôt, sans que personne ne compte avant lui. */
     public function estDirect(): bool
     {
-        return $this->circuit === CircuitVersement::Direct;
+        return $this->circuit->estDirect();
     }
 
-    /** La comptabilité peut se prononcer sur ce bordereau, hors récapitulatif. */
-    public function attendComptabilite(): bool
+    /** Celui qui clôt le versement peut se prononcer sur ce bordereau, hors récapitulatif. */
+    public function attendValidation(): bool
     {
         return $this->recap_id === null && (
             $this->statut === StatutBordereauVersement::TransmisComptabilite
@@ -146,8 +146,8 @@ class BordereauVersement extends Model
         );
     }
 
-    /** La finance peut encore valider, corriger ou rejeter ce bordereau. */
-    public function attendFinance(): bool
+    /** Le receveur des espèces peut encore valider, corriger ou rejeter ce bordereau. */
+    public function attendReception(): bool
     {
         return ! $this->estDirect() && $this->recap_id === null
             && in_array($this->statut, [StatutBordereauVersement::Emis, StatutBordereauVersement::RecuFinance], true);
@@ -156,6 +156,6 @@ class BordereauVersement extends Model
     /** Permission de celui qui valide ou rejette ce bordereau à son étape actuelle. */
     public function permissionDecision(): string
     {
-        return $this->attendFinance() ? 'caisse.bordereau.receive' : 'caisse.bordereau.account';
+        return $this->attendReception() ? $this->circuit->permissionReception() : $this->circuit->permissionValidation();
     }
 }

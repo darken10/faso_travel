@@ -80,7 +80,7 @@ trait TraiteBordereaux
             'reception' => 'Versement validé.',
             'rejet' => 'Bordereau renvoyé au guichetier.',
             'correction' => 'Bordereau corrigé et présenté de nouveau.',
-            'comptabilisation' => 'Versement comptabilisé.',
+            'comptabilisation' => 'Versement clôturé.',
         };
         $this->annulerAction();
         $this->dispatch('toast', type: 'success', message: $message);
@@ -89,10 +89,10 @@ trait TraiteBordereaux
     private function permissionPour(string $action, BordereauVersement $bordereau): string
     {
         return match ($action) {
-            'reception' => 'caisse.bordereau.receive',
+            'reception' => $bordereau->circuit->permissionReception(),
             'rejet' => $bordereau->permissionDecision(),
             'correction' => 'caisse.bordereau.emit',
-            'comptabilisation' => 'caisse.bordereau.account',
+            'comptabilisation' => $bordereau->circuit->permissionValidation(),
             default => abort(404),
         };
     }
@@ -105,11 +105,11 @@ trait TraiteBordereaux
     public function actionsPossibles(BordereauVersement $bordereau): array
     {
         $libelles = match (true) {
-            $bordereau->attendFinance() => [
+            $bordereau->attendReception() => [
                 'reception' => $bordereau->statut === StatutBordereauVersement::Emis ? 'Valider' : 'Corriger le compte',
                 'rejet' => 'Rejeter',
             ],
-            $bordereau->attendComptabilite() => ['comptabilisation' => 'Valider', 'rejet' => 'Rejeter'],
+            $bordereau->attendValidation() => ['comptabilisation' => 'Valider', 'rejet' => 'Rejeter'],
             $bordereau->statut === StatutBordereauVersement::Rejete => ['correction' => 'Corriger'],
             default => [],
         };

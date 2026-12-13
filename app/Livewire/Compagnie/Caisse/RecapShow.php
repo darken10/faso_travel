@@ -41,7 +41,7 @@ class RecapShow extends Component
     {
         abort_unless(in_array($action, ['validation', 'rejet'], true), 404);
         $recap = BordereauRecap::findOrFail($this->id);
-        $this->autoriser('caisse.bordereau.account', $recap);
+        $this->autoriser($recap->circuit->permissionValidation(), $recap);
         $this->resetValidation();
         $this->actionEnCours = $action;
         $this->montant = $recap->montant_recu;
@@ -57,7 +57,7 @@ class RecapShow extends Component
     public function confirmerAction(BordereauRecapService $service): void
     {
         $recap = BordereauRecap::findOrFail($this->id);
-        $this->autoriser('caisse.bordereau.account', $recap);
+        $this->autoriser($recap->circuit->permissionValidation(), $recap);
         $this->validate(
             ['montant' => 'required|integer|min:0', 'note' => 'nullable|string|max:1000'],
             ['montant.*' => 'Saisissez un montant en francs CFA.'],
@@ -73,7 +73,7 @@ class RecapShow extends Component
             return;
         }
 
-        $message = $this->actionEnCours === 'rejet' ? 'Récapitulatif renvoyé à l\'agent financier.' : 'Versements comptabilisés.';
+        $message = $this->actionEnCours === 'rejet' ? 'Récapitulatif renvoyé à '.$recap->emetteur?->name.'.' : 'Versements clôturés.';
         $this->annulerAction();
         $this->dispatch('toast', type: 'success', message: $message);
     }
@@ -90,7 +90,7 @@ class RecapShow extends Component
         return view('livewire.compagnie.caisse.recap-show', [
             'recap' => $recap,
             'edition' => $edition,
-            'peutDecider' => $recap->statut === StatutBordereauRecap::Transmis && auth()->user()->peutOuObserve('caisse.bordereau.account', $recap),
+            'peutDecider' => $recap->statut === StatutBordereauRecap::Transmis && auth()->user()->peutOuObserve($recap->circuit->permissionValidation(), $recap),
             'peutRefaire' => $recap->statut === StatutBordereauRecap::Rejete && (int) $recap->emitted_by_id === (int) auth()->id(),
             'traces' => AuditLog::with('user')->where(fn (Builder $q) => $q
                 ->where(fn (Builder $q) => $q->where('auditable_type', $edition->getMorphClass())->where('auditable_id', $edition->id))

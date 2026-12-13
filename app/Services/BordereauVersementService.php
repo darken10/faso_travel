@@ -19,10 +19,9 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Parcours d'un versement de caisse, du guichetier à la comptabilité.
+ * Parcours d'un versement de caisse, du guichetier à celui qui le clôt.
  *
- * Selon le réglage de la compagnie, les espèces passent par un agent financier ou vont
- * droit à la comptabilité. Chaque étape est journalisée ici, quel que soit l'écran.
+ * Qui compte les espèces et qui clôt le versement dépend de la compagnie : {@see CircuitVersement}. Chaque étape est journalisée ici, quel que soit l'écran.
  */
 class BordereauVersementService
 {
@@ -97,7 +96,7 @@ class BordereauVersementService
             : throw new DomainException('Expliquez l’écart de '.Montant::ecart($declare - $attendu).' entre la caisse et le montant attendu.');
     }
 
-    /** L'agent financier a compté les espèces. Il peut corriger son compte tant que rien n'est transmis. */
+    /** Le chef de caisse ou la direction financière a compté les espèces. Il peut corriger son compte tant que rien n'est transmis. */
     public function prendreEnCharge(BordereauVersement $bordereau, User $finance, int $montantRecu, ?string $note = null): BordereauVersement
     {
         if ($montantRecu < 0) {
@@ -105,13 +104,14 @@ class BordereauVersementService
         }
 
         return $this->faireAvancer($bordereau, $finance, 'caisse.bordereau.receive', $note, function (BordereauVersement $b) use ($finance, $montantRecu, $note): void {
-            if (! $b->attendFinance()) {
-                throw new DomainException('Ce bordereau n’attend pas de validation de la finance.');
+            if (! $b->attendReception()) {
+                throw new DomainException('Les espèces de ce bordereau ne sont pas à compter.');
             }
 
             if ((int) $b->emitted_by_id === (int) $finance->id) {
                 throw new DomainException('Le vendeur ne peut pas réceptionner son propre versement.');
             }
+            $this->exigerEtape($b, $finance);
 
             if ($montantRecu !== $b->montant_declare && blank($note)) {
                 throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté à la réception.');
@@ -135,13 +135,14 @@ class BordereauVersementService
         }
 
         $bordereau = $this->faireAvancer($bordereau, $auteur, 'caisse.bordereau.reject', $motif, function (BordereauVersement $b) use ($auteur, $motif): void {
-            if (! $b->attendFinance() && ! $b->attendComptabilite()) {
+            if (! $b->attendReception() && ! $b->attendValidation()) {
                 throw new DomainException('Ce bordereau ne peut plus être rejeté.');
             }
 
             if ((int) $b->emitted_by_id === (int) $auteur->id) {
                 throw new DomainException('Le vendeur ne peut pas rejeter son propre versement.');
             }
+            $this->exigerEtape($b, $auteur);
 
             $b->update([
                 'statut' => StatutBordereauVersement::Rejete,
@@ -213,16 +214,17 @@ class BordereauVersementService
         }
 
         return $this->faireAvancer($bordereau, $comptable, 'caisse.bordereau.account', $note, function (BordereauVersement $b) use ($comptable, $montantComptabilise, $note): void {
-            if (! $b->attendComptabilite()) {
-                throw new DomainException('Ce bordereau n’attend pas la comptabilité.');
+            if (! $b->attendValidation()) {
+                throw new DomainException('Ce bordereau n’attend pas '.$b->circuit->valideur().'.');
             }
 
             if (in_array((int) $comptable->id, [(int) $b->received_by_id, (int) $b->emitted_by_id], true)) {
                 throw new DomainException('Celui qui a versé ou réceptionné les espèces ne peut pas les comptabiliser.');
             }
+            $this->exigerEtape($b, $comptable);
 
             if ($montantComptabilise !== ($b->montant_recu ?? $b->montant_declare) && blank($note)) {
-                throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté en comptabilité.');
+                throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté.');
             }
 
             $recette = Recette::create([
@@ -245,6 +247,14 @@ class BordereauVersementService
                 'statut' => StatutBordereauVersement::Comptabilise,
             ]);
         });
+    }
+
+    /** Le circuit désigne qui se prononce : un chef de caisse ne compte pas à la place de la finance. */
+    private function exigerEtape(BordereauVersement $b, User $auteur): void
+    {
+        if (! $auteur->peutOuObserve($b->permissionDecision(), $b)) {
+            throw new DomainException('Ce bordereau attend '.($b->attendReception() ? $b->circuit->receveur() : $b->circuit->valideur()).'.');
+        }
     }
 
     /** @param Closure(BordereauVersement): void $etape */

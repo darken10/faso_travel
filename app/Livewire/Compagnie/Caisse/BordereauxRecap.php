@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Compagnie\Caisse;
 
+use App\Enums\CircuitVersement;
 use App\Enums\StatutBordereauRecap;
 use App\Enums\StatutBordereauVersement;
 use App\Models\Finance\BordereauRecap;
@@ -54,14 +55,15 @@ class BordereauxRecap extends Component
             return;
         }
 
-        session()->flash('success', 'Récapitulatif '.$recap->numero.' transmis à la comptabilité.');
+        session()->flash('success', 'Récapitulatif '.$recap->numero.' transmis '.CircuitVersement::a($recap->circuit->valideur()).'.');
         $this->redirectRoute('panel.compagnie.bordereaux-recap.show', $recap);
     }
 
     public function render()
     {
         return view('livewire.compagnie.caisse.bordereaux-recap', [
-            'prets' => $this->prets(),
+            'prets' => $prets = $this->prets(),
+            'destinataire' => ($circuits = $prets->pluck('circuit')->unique())->count() === 1 ? CircuitVersement::a($circuits->first()->valideur()) : null,
             'recaps' => BordereauRecap::with('emetteur')->withCount('lignes')
                 ->when(auth()->user()->porteePour('caisse.bordereau.view') === 'own', fn ($q) => $q->where('emitted_by_id', auth()->id()))
                 ->latest('emitted_at')->latest('id')->paginate(15),

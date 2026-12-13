@@ -11,7 +11,7 @@
         </x-slot:apres-montant>
     </x-edition.fenetre-decision>
 @elseif($actionEnCours === 'comptabilisation')
-    <x-edition.fenetre-decision titre="Valider en comptabilité" aide-note="Obligatoire si le montant compté est différent." bouton="Valider" />
+    <x-edition.fenetre-decision titre="Clôturer le versement" aide-note="Obligatoire si le montant compté est différent." bouton="Valider" />
 @elseif($actionEnCours === 'reception')
     <x-edition.fenetre-decision titre="Valider le versement" aide-note="Obligatoire si le montant compté est différent du montant déclaré." bouton="Valider" />
 @endif

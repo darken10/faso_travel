@@ -7,7 +7,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <h1 class="text-xl font-semibold text-gray-800">{{ $recap->numero }}</h1>
-                <x-panel.badge :color="$recap->statut->color()">{{ $recap->statut->label() }}</x-panel.badge>
+                <x-panel.badge :color="$recap->statut->color()">{{ $recap->statut->label($recap->circuit) }}</x-panel.badge>
             </div>
             <p class="text-sm text-gray-500">{{ $recap->emetteur?->name }}, le {{ $recap->emitted_at->format('d/m/Y à H:i') }}</p>
         </div>
@@ -49,7 +49,7 @@
                         </li>
                     @endforeach
                     <li class="flex justify-between gap-3 px-4 py-2.5 font-semibold"><span>Total compté</span><span>{{ Montant::fcfa($recap->montant_recu) }}</span></li>
-                    @if($recap->montant_comptabilise !== null)<li class="flex justify-between gap-3 px-4 py-2.5 font-semibold"><span>Comptabilisé</span><span>{{ Montant::fcfa($recap->montant_comptabilise) }}</span></li>@endif
+                    @if($recap->montant_comptabilise !== null)<li class="flex justify-between gap-3 px-4 py-2.5 font-semibold"><span>{{ $recap->circuit->finitEnFinance() ? 'Clôturé' : 'Comptabilisé' }}</span><span>{{ Montant::fcfa($recap->montant_comptabilise) }}</span></li>@endif
                 </ul>
             </section>
             <x-edition.exemplaires :edition="$edition" />
@@ -58,7 +58,7 @@
     </div>
 
     @if($actionEnCours === 'rejet')
-        <x-edition.fenetre-decision titre="Rejeter le récapitulatif" :avec-montant="false" libelle-note="Ce que l'agent financier doit corriger" aide-note="Les bordereaux lui sont rendus pour correction." bouton="Rejeter" danger />
+        <x-edition.fenetre-decision titre="Rejeter le récapitulatif" :avec-montant="false" libelle-note="Ce qu'il faut corriger" aide-note="Les bordereaux sont rendus à {{ $recap->emetteur?->name }} pour correction." bouton="Rejeter" danger />
     @elseif($actionEnCours === 'validation')
         <x-edition.fenetre-decision titre="Valider le récapitulatif" aide-note="Obligatoire si le montant compté est différent." bouton="Valider" />
     @endif

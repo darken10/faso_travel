@@ -8,12 +8,12 @@ enum StatutBordereauRecap: string
     case Comptabilise = 'comptabilise';
     case Rejete = 'rejete';
 
-    public function label(): string
+    public function label(?CircuitVersement $circuit = null): string
     {
         return match ($this) {
-            self::Transmis => 'À valider en comptabilité',
-            self::Comptabilise => 'Comptabilisé',
-            self::Rejete => 'Rejeté par la comptabilité',
+            self::Transmis => 'Transmis '.CircuitVersement::a(($circuit ?? CircuitVersement::Finance)->valideur()),
+            self::Comptabilise => $circuit?->finitEnFinance() ? 'Versement clôturé' : 'Comptabilisé',
+            self::Rejete => 'Rejeté, à refaire',
         };
     }
 

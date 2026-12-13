@@ -88,7 +88,7 @@ class ColisService
                 'user_id' => $agent->id,
                 'statut' => StatutColis::Enregistre,
             ]);
-            $this->tracer($colis, $agent);
+            $this->tracer($colis, $agent, caisse: $caisse);
 
             return $colis;
         });
@@ -127,7 +127,8 @@ class ColisService
      * d'identité le remplace : c'est alors la seule preuve de la remise. La compagnie peut
      * aussi exiger la pièce à chaque retrait.
      *
-     * Les frais de garde dus sont encaissés dans la caisse de l'agent qui remet.
+     * La remise se fait caisse ouverte : elle figure sur le bordereau de l'agent, avec les frais de
+     * garde qu'il encaisse. La direction, qui ne tient pas de caisse, peut remettre un colis sans frais.
      *
      * @param  array<string, mixed>|null  $piece  champs de {@see ColisPieceService::regles()}
      * @param  int|null  $gardeAnnoncee  Somme affichée au guichet : elle ne doit pas changer dans le dos de l'agent.
@@ -142,7 +143,7 @@ class ColisService
         }
 
         $colis = $this->avancer($colis, $agent, [StatutColis::Arrive], StatutColis::Retire,
-            function (Colis $colis) use ($agent, $retirePar, $code, $piece, $numero, $gardeAnnoncee): void {
+            function (Colis $colis) use ($agent, $retirePar, $code, $piece, $numero, $gardeAnnoncee): ?Caisse {
                 $this->exigerGare($agent, $colis->gare_arrivee_id, 'Ce colis se retire à '.$colis->gareArrivee?->name.'.');
 
                 if (trim((string) $code) !== '') {
@@ -157,8 +158,14 @@ class ColisService
                     $colis->piece()->create($piece);
                 }
 
-                $this->encaisserGarde($colis, $agent, $gardeAnnoncee);
+                $caisse = Caisse::verrouillerOuverte($agent);
+                $this->encaisserGarde($colis, $caisse, $gardeAnnoncee);
+                if (! $caisse && $agent->hasPermission('caisse.session.open')) {
+                    throw new ColisException('Ouvrez votre caisse avant de remettre un colis.');
+                }
                 $colis->retire_par = $retirePar;
+
+                return $caisse;
             },
             trim((string) $code) === '' ? 'Remis sur pièce d\'identité, sans code de retrait' : null);
 
@@ -167,7 +174,7 @@ class ColisService
         return $colis;
     }
 
-    private function encaisserGarde(Colis $colis, User $agent, ?int $annoncee): void
+    private function encaisserGarde(Colis $colis, ?Caisse $caisse, ?int $annoncee): void
     {
         $due = $this->garde->due($colis)['montant'];
 
@@ -178,8 +185,9 @@ class ColisService
             return;
         }
 
-        $caisse = Caisse::verrouillerOuverte($agent)
-            ?? throw new ColisException('Ce colis a '.Montant::fcfa($due).' de frais de garde. Ouvrez votre caisse pour les encaisser.');
+        if (! $caisse) {
+            throw new ColisException('Ce colis a '.Montant::fcfa($due).' de frais de garde. Ouvrez votre caisse pour les encaisser.');
+        }
         $colis->frais_garde = $due;
         $colis->frais_garde_caisse_id = $caisse->id;
     }
@@ -214,13 +222,15 @@ class ColisService
         }
 
         $colis = $this->avancer($colis, $agent, [StatutColis::Enregistre], StatutColis::Annule,
-            function (Colis $colis): void {
+            function (Colis $colis): Caisse {
                 $caisse = Caisse::withoutGlobalScopes()->lockForUpdate()->find($colis->caisse_id);
 
                 // Une caisse fermée a été comptée : en retirer une somme créerait un écart après coup.
                 if (! $caisse?->isOuverte()) {
                     throw new ColisException('La caisse qui a encaissé ce colis est fermée : il ne peut plus être annulé.');
                 }
+
+                return $caisse;
             }, trim($motif));
 
         $this->audit->log('colis.envoi.cancel', $colis, ['statut' => StatutColis::Enregistre->value, 'montant' => $colis->montant],
@@ -231,7 +241,8 @@ class ColisService
 
     /**
      * Seule porte par laquelle un colis change d'étape. `$controle` lève une ColisException
-     * pour refuser, et peut compléter le colis avant son enregistrement.
+     * pour refuser, et peut compléter le colis avant son enregistrement. S'il rend une caisse,
+     * le geste est rattaché à cette session.
      *
      * @param  list<StatutColis>  $depuis
      * @param  Closure(Colis): mixed  $controle
@@ -248,7 +259,7 @@ class ColisService
                 throw new ColisException($this->refusEtape($colis->statut));
             }
 
-            $controle($colis);
+            $retour = $controle($colis);
             if ($vers === StatutColis::Arrive && $colis->statut !== StatutColis::Arrive) {
                 $colis->arrive_at = now();
             }
@@ -257,7 +268,7 @@ class ColisService
             }
             $colis->statut = $vers;
             $colis->save();
-            $this->tracer($colis, $agent, $note);
+            $this->tracer($colis, $agent, $note, $retour instanceof Caisse ? $retour : null);
 
             return $colis;
         }, 3);
@@ -342,11 +353,12 @@ class ColisService
         throw new ColisException('Aucun code libre pour la ville '.$ville->name.'.');
     }
 
-    private function tracer(Colis $colis, User $agent, ?string $note = null): void
+    private function tracer(Colis $colis, User $agent, ?string $note = null, ?Caisse $caisse = null): void
     {
         $colis->evenements()->create([
             'statut' => $colis->statut,
             'user_id' => $agent->id,
+            'caisse_id' => $caisse?->id,
             'gare_id' => $colis->gare_actuelle_id,
             'voyage_instance_id' => $colis->statut === StatutColis::Embarque ? $colis->voyage_instance_id : null,
             'note' => $note,

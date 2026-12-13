@@ -6,8 +6,10 @@ use App\Enums\StatutCaisse;
 use App\Enums\StatutPayement;
 use App\Models\Bagage\Bagage;
 use App\Models\Colis\Colis;
+use App\Models\Colis\ColisEvenement;
 use App\Models\Colis\ColisPerte;
 use App\Models\Compagnie\Compagnie;
+use App\Models\Compagnie\Gare;
 use App\Models\Ticket\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,9 +29,14 @@ class Caisse extends Model
         'Garde' => 'Frais de garde de colis', 'Bagage' => 'Suppléments bagages',
     ];
 
+    /** Coupures et pièces du franc CFA, de la plus grande à la plus petite. */
+    public const COUPURES = [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10, 5];
+
     protected $fillable = [
         'user_id',
         'compagnie_id',
+        'gare_id',
+        'billetage',
         'montant_ouverture',
         'montant_fermeture',
         'montant_attendu',
@@ -50,6 +57,7 @@ class Caisse extends Model
             'montant_ouverture' => 'integer',
             'montant_fermeture' => 'integer',
             'montant_attendu' => 'integer',
+            'billetage' => 'array',
         ];
     }
 
@@ -72,6 +80,42 @@ class Caisse extends Model
         return $this->belongsTo(Compagnie::class);
     }
 
+    public function gare(): BelongsTo
+    {
+        return $this->belongsTo(Gare::class)->withoutGlobalScopes();
+    }
+
+    /** @return list<int> Gare où la caisse est tenue ; celles de l'agent si elle n'a pas été notée. */
+    public function gareIds(): array
+    {
+        return $this->gare_id ? [(int) $this->gare_id] : ($this->user?->gareIds() ?? []);
+    }
+
+    public function nomGare(): string
+    {
+        $gares = $this->gare_id ? collect([$this->gare]) : ($this->user?->gares()->withoutGlobalScopes()->with('ville')->get() ?? collect());
+
+        return $gares->filter()->map(fn (Gare $g): string => implode(', ', array_filter([$g->ville?->name, $g->name])))->implode(' ; ') ?: 'Non précisée';
+    }
+
+    /**
+     * Décompte des espèces à la clôture, ou vide s'il n'a pas été fait ou ne vaut plus pour ce montant.
+     *
+     * @return array<int, int> coupure => nombre
+     */
+    public function billetagePour(int $montant): array
+    {
+        $billetage = array_filter(array_map('intval', $this->billetage ?? []));
+
+        return self::totalBilletage($billetage) === $montant ? $billetage : [];
+    }
+
+    /** @param array<int|string, int> $billetage */
+    public static function totalBilletage(array $billetage): int
+    {
+        return (int) array_sum(array_map(fn ($coupure, $nombre): int => (int) $coupure * (int) $nombre, array_keys($billetage), $billetage));
+    }
+
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
@@ -80,6 +124,12 @@ class Caisse extends Model
     public function colis(): HasMany
     {
         return $this->hasMany(Colis::class);
+    }
+
+    /** Dépôts, remises et annulations de colis faits pendant cette session. */
+    public function evenementsColis(): HasMany
+    {
+        return $this->hasMany(ColisEvenement::class);
     }
 
     /** Colis dont la garde a été payée ici, au moment du retrait. */

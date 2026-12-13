@@ -7,7 +7,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <h1 class="text-xl font-semibold text-gray-800">{{ $bordereau->numero }}</h1>
-                <x-panel.badge :color="$bordereau->statut->color()">{{ $bordereau->statut->label() }}</x-panel.badge>
+                <x-panel.badge :color="$bordereau->statut->color()">{{ $bordereau->statut->label($bordereau->circuit) }}</x-panel.badge>
             </div>
             <p class="text-sm text-gray-500">{{ $bordereau->emetteur?->name }}, le {{ $bordereau->emitted_at?->format('d/m/Y à H:i') }}</p>
         </div>
@@ -34,13 +34,14 @@
         <div class="space-y-5">
             <section class="bg-white rounded-xl border border-gray-200 shadow-sm">
                 <h2 class="px-4 py-3 text-sm font-semibold text-gray-800 border-b border-gray-100">Montants</h2>
+                <p class="px-4 pt-3 text-sm text-gray-600">{{ $bordereau->circuit->label() }}.</p>
                 <dl class="px-4 py-2 text-sm divide-y divide-gray-100">
                     @foreach([
                         'Attendu' => Montant::fcfa($bordereau->montant_attendu),
                         'Déclaré par le guichetier' => Montant::fcfa($bordereau->montant_declare),
-                        'Compté par la finance' => $bordereau->estDirect() ? null : Montant::fcfa($bordereau->montant_recu),
+                        'Compté par '.$bordereau->circuit->receveur() => $bordereau->estDirect() ? null : Montant::fcfa($bordereau->montant_recu),
                         'Écart à la remise' => $bordereau->montant_recu === null ? null : Montant::ecart($bordereau->ecartReception()),
-                        'Comptabilisé' => $bordereau->montant_comptabilise === null ? null : Montant::fcfa($bordereau->montant_comptabilise),
+                        ($bordereau->circuit->finitEnFinance() ? 'Clôturé' : 'Comptabilisé') => $bordereau->montant_comptabilise === null ? null : Montant::fcfa($bordereau->montant_comptabilise),
                     ] as $libelle => $valeur)
                         @continue($valeur === null)
                         <div class="flex justify-between gap-3 py-2"><dt class="text-gray-500">{{ $libelle }}</dt><dd class="font-semibold text-gray-800 text-right">{{ $valeur }}</dd></div>

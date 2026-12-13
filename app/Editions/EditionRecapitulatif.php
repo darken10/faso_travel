@@ -6,6 +6,7 @@ use App\Enums\StatutBordereauRecap;
 use App\Enums\TypeEdition;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Finance\BordereauRecap;
+use App\Services\Colis\ColisCaisseService;
 use App\Support\Montant;
 
 class EditionRecapitulatif extends ModeleEdition
@@ -15,7 +16,7 @@ class EditionRecapitulatif extends ModeleEdition
     public static function depuis(array $parametres, Compagnie $compagnie): static
     {
         return new static(BordereauRecap::where('compagnie_id', $compagnie->id)
-            ->with(['compagnie', 'emetteur', 'comptable', 'rejeteur', 'remplace', 'lignes.bordereau.caisse', 'lignes.bordereau.emetteur.gares',
+            ->with(['compagnie', 'emetteur', 'comptable', 'rejeteur', 'remplace', 'lignes.bordereau.caisse', 'lignes.bordereau.caisse.gare.ville', 'lignes.bordereau.emetteur',
                 'lignes.bordereau.recepteurFinance', 'lignes.bordereau.comptable', 'lignes.bordereau.rejeteur'])
             ->findOrFail((int) ($parametres['id'] ?? 0)));
     }
@@ -61,7 +62,7 @@ class EditionRecapitulatif extends ModeleEdition
             'Total déclaré' => Montant::fcfa($r->montant_declare),
             'Total reçu' => Montant::fcfa($r->montant_recu),
             'Total comptabilisé' => $r->montant_comptabilise === null ? null : Montant::fcfa($r->montant_comptabilise),
-            'Statut' => $r->statut->label(),
+            'Statut' => $r->statut->label($r->circuit),
         ]);
     }
 
@@ -74,6 +75,9 @@ class EditionRecapitulatif extends ModeleEdition
             ),
             'sorties' => $this->recap->lignes->mapWithKeys(
                 fn ($ligne): array => [$ligne->bordereau_id => $ligne->bordereau->caisse->lignesSorties()]
+            ),
+            'activites' => $this->recap->lignes->mapWithKeys(
+                fn ($ligne): array => [$ligne->bordereau_id => app(ColisCaisseService::class)->activite($ligne->bordereau->caisse)]
             ),
         ];
     }
@@ -95,8 +99,8 @@ class EditionRecapitulatif extends ModeleEdition
 
     public function permissionDestinataire(): ?string
     {
-        // Rejeté, il revient à la finance ; sinon c'est à la comptabilité de se prononcer.
-        return $this->recap->statut === StatutBordereauRecap::Rejete ? 'caisse.bordereau.transfer' : 'caisse.bordereau.account';
+        // Rejeté, il revient à celui qui l'a établi ; sinon c'est à celui qui clôt de se prononcer.
+        return $this->recap->statut === StatutBordereauRecap::Rejete ? 'caisse.bordereau.transfer' : $this->recap->circuit->permissionValidation();
     }
 
     public function sujet(): BordereauRecap

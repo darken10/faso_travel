@@ -15,7 +15,7 @@ class ColisEvenement extends Model
 
     protected $table = 'colis_evenements';
 
-    protected $fillable = ['colis_id', 'statut', 'user_id', 'gare_id', 'voyage_instance_id', 'note'];
+    protected $fillable = ['colis_id', 'statut', 'user_id', 'caisse_id', 'gare_id', 'voyage_instance_id', 'note'];
 
     protected function casts(): array
     {
@@ -25,6 +25,11 @@ class ColisEvenement extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function colis(): BelongsTo
+    {
+        return $this->belongsTo(Colis::class);
     }
 
     public function gare(): BelongsTo

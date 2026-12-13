@@ -5,6 +5,7 @@ namespace App\Editions;
 use App\Enums\TypeEdition;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Finance\BordereauVersement;
+use App\Services\Colis\ColisCaisseService;
 use App\Support\Montant;
 
 class EditionBordereau extends ModeleEdition
@@ -14,7 +15,7 @@ class EditionBordereau extends ModeleEdition
     public static function depuis(array $parametres, Compagnie $compagnie): static
     {
         return new static(BordereauVersement::where('compagnie_id', $compagnie->id)
-            ->with(['compagnie', 'caisse.user', 'emetteur.gares', 'recepteurFinance', 'comptable', 'rejeteur'])
+            ->with(['compagnie', 'caisse.user', 'caisse.gare.ville', 'emetteur', 'recepteurFinance', 'comptable', 'rejeteur'])
             ->findOrFail((int) ($parametres['id'] ?? 0)));
     }
 
@@ -59,13 +60,15 @@ class EditionBordereau extends ModeleEdition
             'Montant déclaré' => Montant::fcfa($b->montant_declare),
             'Montant reçu' => $b->montant_recu === null ? null : Montant::fcfa($b->montant_recu),
             'Montant comptabilisé' => $b->montant_comptabilise === null ? null : Montant::fcfa($b->montant_comptabilise),
-            'Statut' => $b->statut->label(),
+            'Statut' => $b->statut->label($b->circuit),
         ]);
     }
 
     public function donnees(): array
     {
-        return ['bordereau' => $this->bordereau, 'ventes' => $this->bordereau->caisse->lignesVentes(), 'sorties' => $this->bordereau->caisse->lignesSorties()];
+        $caisse = $this->bordereau->caisse;
+
+        return ['bordereau' => $this->bordereau, 'ventes' => $caisse->lignesVentes(), 'sorties' => $caisse->lignesSorties(), 'activite' => app(ColisCaisseService::class)->activite($caisse)];
     }
 
     public function vue(): string
@@ -85,7 +88,7 @@ class EditionBordereau extends ModeleEdition
 
     public function permissionDestinataire(): ?string
     {
-        return $this->bordereau->attendFinance() ? 'caisse.bordereau.receive' : 'caisse.bordereau.account';
+        return $this->bordereau->permissionDecision();
     }
 
     public function sujet(): BordereauVersement

@@ -13,7 +13,7 @@ use App\Services\Audit\AuditLogger;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
-/** Récapitulatif des versements validés par la finance, jugé d'un bloc par la comptabilité. */
+/** Récapitulatif des versements comptés par une personne, jugé d'un bloc par celui qui les clôt. */
 class BordereauRecapService
 {
     public function __construct(private readonly AuditLogger $journal) {}
@@ -38,12 +38,18 @@ class BordereauRecapService
 
             // Les espèces ont été comptées par une seule personne : c'est elle qui en répond.
             if ($bordereaux->contains(fn (BordereauVersement $b): bool => (int) $b->received_by_id !== (int) $finance->id)) {
-                throw new DomainException('Seul l’agent financier qui a compté les espèces peut les transmettre.');
+                throw new DomainException('Seul celui qui a compté les espèces peut les transmettre.');
+            }
+
+            // Le réglage a pu changer entre deux caisses : un récapitulatif n'a qu'un destinataire.
+            if ($bordereaux->map(fn (BordereauVersement $b): string => $b->circuit->value)->unique()->count() > 1) {
+                throw new DomainException('Ces bordereaux ne suivent pas le même circuit. Faites un récapitulatif pour chacun.');
             }
 
             $recap = BordereauRecap::create([
                 'compagnie_id' => $finance->compagnie_id,
                 'statut' => StatutBordereauRecap::Transmis,
+                'circuit' => $bordereaux->first()->circuit,
                 'montant_declare' => $bordereaux->sum('montant_declare'),
                 'montant_recu' => $bordereaux->sum('montant_recu'),
                 'reference_comptable' => $reference ?: null,
@@ -93,7 +99,7 @@ class BordereauRecapService
             $recap = $this->verrouiller($recap, $comptable);
 
             if ($montant !== $recap->montant_recu && blank($note)) {
-                throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté en comptabilité.');
+                throw new DomainException('Une note est obligatoire lorsqu’un écart est constaté.');
             }
 
             $avant = $recap->attributesToArray();
@@ -132,11 +138,11 @@ class BordereauRecapService
         return $recap;
     }
 
-    /** Rend les bordereaux à la finance, qui les corrige puis établit un nouveau récapitulatif. */
+    /** Rend les bordereaux à celui qui les a comptés. Il les corrige puis établit un nouveau récapitulatif. */
     public function rejeter(BordereauRecap $recap, User $comptable, string $motif): BordereauRecap
     {
         if (mb_strlen(trim($motif)) < 5) {
-            throw new DomainException('Indiquez à l’agent financier ce qu’il doit corriger.');
+            throw new DomainException('Indiquez ce qu’il faut corriger.');
         }
 
         [$recap, $avant] = DB::transaction(function () use ($recap, $comptable, $motif): array {
@@ -161,7 +167,7 @@ class BordereauRecapService
         $this->journal->logModification('caisse.bordereau.reject', $recap, $avant, trim($motif));
         $recap->emetteur?->notify(new BordereauNotification(
             'Récapitulatif à corriger',
-            "La comptabilité a rejeté le récapitulatif {$recap->numero} : {$recap->motif_rejet}",
+            ucfirst($recap->circuit->valideur())." a rejeté le récapitulatif {$recap->numero} : {$recap->motif_rejet}",
             'bordereaux-recap/'.$recap->id,
         ));
 
@@ -183,7 +189,11 @@ class BordereauRecapService
         $versants = BordereauVersement::where('recap_id', $recap->id)->pluck('emitted_by_id')->push($recap->emitted_by_id);
 
         if ($versants->contains(fn ($id): bool => (int) $id === (int) $comptable->id)) {
-            throw new DomainException('Celui qui a versé ou réceptionné les espèces ne peut pas se prononcer en comptabilité.');
+            throw new DomainException('Celui qui a versé ou réceptionné les espèces ne peut pas se prononcer sur ce versement.');
+        }
+
+        if (! $comptable->peutOuObserve($recap->circuit->permissionValidation(), $recap)) {
+            throw new DomainException('Ce récapitulatif attend '.$recap->circuit->valideur().'.');
         }
 
         return $recap;
