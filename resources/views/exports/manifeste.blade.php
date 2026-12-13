@@ -23,7 +23,7 @@
 
     <h2>Passagers</h2>
     <table class="liste">
-        <thead><tr><th style="width: 40px;">Siège</th><th>Passager</th><th>Téléphone</th><th>N° de ticket</th><th>Statut</th><th style="width: 60px;" class="centre">Présent</th></tr></thead>
+        <thead><tr><th style="width: 40px;">Siège</th><th>Passager</th><th>Téléphone</th><th>N° de ticket</th><th>Statut</th>@if($bagages->isNotEmpty())<th>Bagages</th>@endif<th style="width: 60px;" class="centre">Présent</th></tr></thead>
         <tbody>
             @forelse($passengers as $t)
                 @php $personne = $t->is_my_ticket ? $t->user : ($t->autre_personne ?? $t->user); @endphp
@@ -33,6 +33,7 @@
                     <td>{{ $personne?->numero ? Telephone::afficher(Telephone::normaliser($personne->numero)) : '–' }}</td>
                     <td>{{ $t->numero_ticket }}</td>
                     <td>{{ $t->statut === StatutTicket::Payer ? 'Payé' : $t->statut?->value }}</td>
+                    @if($bagages->isNotEmpty())@php $lot = $bagages->where('ticket_id', $t->id); @endphp<td>{{ $lot->isEmpty() ? '' : $lot->sum(fn ($b) => $b->pieces->count()).' ('.str_replace('.', ',', (string) $lot->sum('poids')).' kg)' }}</td>@endif
                     <td class="centre"><span style="display: inline-block; width: 11px; height: 11px; border: 1px solid #475569;"></span></td>
                 </tr>
             @empty
@@ -40,6 +41,10 @@
             @endforelse
         </tbody>
     </table>
+
+    @if($bagages->isNotEmpty())
+        <p class="note"><strong>En soute :</strong> {{ $bagages->sum(fn ($b) => $b->pieces->count()) }} bagages, {{ str_replace('.', ',', (string) $bagages->sum('poids')) }} kg au total, {{ $bagages->sum(fn ($b) => $b->pieces->whereNotNull('charge_at')->count()) }} scannés au chargement.</p>
+    @endif
 
     <table class="visas"><tr>
         <td><div class="role">Le chauffeur</div>{{ $instance->chauffer ? $chauffeur : '' }}</td>

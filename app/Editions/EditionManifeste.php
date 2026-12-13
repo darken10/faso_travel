@@ -4,6 +4,7 @@ namespace App\Editions;
 
 use App\Enums\StatutTicket;
 use App\Enums\TypeEdition;
+use App\Models\Bagage\Bagage;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Ticket\Ticket;
 use App\Models\Voyage\VoyageInstance;
@@ -12,6 +13,9 @@ use Illuminate\Support\Collection;
 
 class EditionManifeste extends ModeleEdition
 {
+    /** @var Collection<int, Bagage>|null */
+    private ?Collection $bagages = null;
+
     final public function __construct(private readonly VoyageInstance $instance, private readonly Compagnie $compagnie) {}
 
     public static function depuis(array $parametres, Compagnie $compagnie): static
@@ -65,12 +69,15 @@ class EditionManifeste extends ModeleEdition
             'Départ' => Carbon::parse($this->instance->date)->format('d/m/Y').' à '.Carbon::parse($this->instance->heure)->format('H\hi'),
             'Véhicule' => $this->instance->care?->immatrculation ?? 'Non affecté',
             'Passagers' => (string) $this->passagers()->count(),
+            ...($this->bagages()->isEmpty() ? [] : [
+                'Bagages' => $this->bagages()->sum(fn (Bagage $b): int => $b->pieces->count()).', '.str_replace('.', ',', (string) $this->bagages()->sum('poids')).' kg',
+            ]),
         ];
     }
 
     public function donnees(): array
     {
-        return ['instance' => $this->instance, 'passengers' => $this->passagers()];
+        return ['instance' => $this->instance, 'passengers' => $this->passagers(), 'bagages' => $this->bagages()];
     }
 
     public function vue(): string
@@ -86,6 +93,12 @@ class EditionManifeste extends ModeleEdition
     public function sujet(): VoyageInstance
     {
         return $this->instance;
+    }
+
+    /** @return Collection<int, Bagage> */
+    private function bagages(): Collection
+    {
+        return $this->bagages ??= Bagage::whereIn('ticket_id', $this->passagers()->pluck('id'))->enCours()->with('pieces')->get();
     }
 
     /** @return Collection<int, Ticket> */

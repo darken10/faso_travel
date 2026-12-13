@@ -221,6 +221,10 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     // Le ticket porte le code de retrait : seul qui peut enregistrer un colis l'imprime.
     Route::get('/colis/{colis}/print', \App\Http\Controllers\Compagnie\TicketColisController::class)
         ->whereNumber('colis')->name('colis.print')->middleware('can.rbac:colis.envoi.register');
+    Route::get('/bagages', \App\Livewire\Compagnie\Bagage\BagagesManager::class)->name('bagages')->middleware('can.rbac:embarquement.bagage.view');
+    Route::get('/bagages/enregistrer', \App\Livewire\Compagnie\Bagage\BagageEnregistrement::class)->name('bagages.enregistrer')->middleware('can.rbac:embarquement.bagage.register');
+    Route::get('/bagages/{bagage}/print', \App\Http\Controllers\Compagnie\EtiquetteBagageController::class)
+        ->whereNumber('bagage')->name('bagages.print')->middleware('can.rbac:embarquement.bagage.register');
     Route::get('/colis/{colis}/piece/{face}', \App\Http\Controllers\Compagnie\PhotoPieceController::class)
         ->whereNumber('colis')->whereIn('face', \App\Services\Colis\ColisPieceService::FACES)
         ->name('colis.piece')->middleware('can.rbac:colis.envoi.deliver');
