@@ -149,6 +149,13 @@ class PermissionCatalogue
             ['name' => 'caisse.bordereau.transfer', 'domaine' => 'caisse', 'label' => 'Transmettre un versement à la comptabilité', 'scope' => 'compagnie', 'is_sensitive' => true],
             ['name' => 'caisse.bordereau.account', 'domaine' => 'caisse', 'label' => 'Comptabiliser un versement de caisse', 'scope' => 'compagnie', 'is_sensitive' => true],
 
+            // ── colis ─────────────────────────────────────────────────────────
+            ['name' => 'colis.envoi.view', 'domaine' => 'colis', 'label' => 'Consulter les colis', 'scope' => 'compagnie'],
+            ['name' => 'colis.envoi.register', 'domaine' => 'colis', 'label' => 'Enregistrer et encaisser un colis', 'scope' => 'compagnie'],
+            ['name' => 'colis.envoi.load', 'domaine' => 'colis', 'label' => 'Charger et réceptionner un colis', 'scope' => 'compagnie'],
+            ['name' => 'colis.envoi.deliver', 'domaine' => 'colis', 'label' => 'Remettre un colis au destinataire', 'scope' => 'compagnie'],
+            ['name' => 'colis.envoi.cancel', 'domaine' => 'colis', 'label' => 'Annuler l\'envoi d\'un colis', 'scope' => 'compagnie', 'is_sensitive' => true],
+
             // ── finance ───────────────────────────────────────────────────────
             ['name' => 'finance.bilan.view', 'domaine' => 'finance', 'label' => 'Consulter le bilan financier', 'scope' => 'compagnie'],
             ['name' => 'finance.recette.view', 'domaine' => 'finance', 'label' => 'Consulter les recettes', 'scope' => 'compagnie'],

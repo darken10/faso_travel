@@ -32,7 +32,7 @@ class CatalogueTest extends TestCase
         'setDefault', 'setStatut', 'changeDate', 'buy', 'buyForOther',
         'initiate', 'comment', 'like', 'regenerate', 'pull', 'push', 'login',
         'verifyByPhone', 'assignUser', 'assignVehicule', 'assignChauffeur',
-        'updateAdvanced', 'manageRappel', 'reply', 'report',
+        'updateAdvanced', 'manageRappel', 'reply', 'report', 'load', 'deliver',
     ];
 
     public function test_le_catalogue_ne_contient_aucun_doublon(): void
@@ -150,6 +150,7 @@ class CatalogueTest extends TestCase
             'finance.remboursement.approve',
             'crm.fidelite.adjust',
             'embarquement.conflit.resolve',
+            'colis.envoi.cancel',
         ];
 
         $sensibles = PermissionCatalogue::sensibles();

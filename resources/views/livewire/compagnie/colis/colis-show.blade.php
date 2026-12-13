@@ -1,0 +1,125 @@
+@php
+    use App\Enums\StatutColis;
+    use App\Helper\Telephone;
+    $champ = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400';
+    $bouton = 'w-full px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-60';
+@endphp
+
+<div>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+            <a href="{{ route('panel.compagnie.colis') }}" class="text-sm text-blue-600 hover:text-blue-800">Tous les colis</a>
+            <div class="flex items-center gap-3 mt-1">
+                <h1 class="text-xl font-semibold text-gray-800">Colis {{ $colis->codeLisible() }}</h1>
+                <x-panel.badge :color="$colis->statut->couleur()">{{ $colis->statut->label() }}</x-panel.badge>
+            </div>
+            <p class="text-sm text-gray-500">{{ $colis->trajet() }}</p>
+        </div>
+        <a href="{{ route('panel.compagnie.colis.print', $colis) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Imprimer étiquette et reçu
+        </a>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6 items-start">
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                    <div><dt class="text-gray-500">Expéditeur</dt><dd class="font-medium text-gray-800">{{ $colis->expediteur_nom }}<br><span class="font-normal">{{ Telephone::afficher($colis->expediteur_telephone) }}</span></dd></div>
+                    <div><dt class="text-gray-500">Destinataire</dt><dd class="font-medium text-gray-800">{{ $colis->destinataire_nom }}<br><span class="font-normal">{{ Telephone::afficher($colis->destinataire_telephone) }}</span></dd></div>
+                    <div><dt class="text-gray-500">Contenu</dt><dd class="text-gray-800">{{ $colis->description }}@if($colis->poids), {{ str_replace('.', ',', (string) $colis->poids) }} kg @endif</dd></div>
+                    <div><dt class="text-gray-500">Prix encaissé</dt><dd class="font-semibold text-gray-800">{{ number_format($colis->montant, 0, ',', ' ') }} F @if($colis->valeur_declaree)<span class="font-normal text-gray-500">(valeur déclarée {{ number_format($colis->valeur_declaree, 0, ',', ' ') }} F)</span>@endif</dd></div>
+                    <div><dt class="text-gray-500">Départ</dt><dd class="text-gray-800">{{ $colis->gareDepart?->name }}</dd></div>
+                    <div><dt class="text-gray-500">À retirer à</dt><dd class="text-gray-800">{{ $colis->gareArrivee?->name }}</dd></div>
+                    @if($colis->voyageInstance)
+                        <div><dt class="text-gray-500">Car</dt><dd class="text-gray-800">{{ ucfirst($colis->voyageInstance->getHeureDepart()->locale('fr')->translatedFormat('l j F à H\hi')) }}@if($colis->voyageInstance->care), {{ $colis->voyageInstance->care->immatrculation }}@endif</dd></div>
+                    @endif
+                    @if($colis->retire_par)
+                        <div><dt class="text-gray-500">Remis à</dt><dd class="text-gray-800">{{ $colis->retire_par }}@if($colis->piece_identite)<br>Pièce : {{ $colis->piece_identite }}@endif</dd></div>
+                    @endif
+                </dl>
+            </div>
+
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                <h2 class="text-sm font-semibold text-gray-800 mb-4">Historique</h2>
+                <ol class="space-y-4">
+                    @foreach($colis->evenements as $e)
+                        <li class="flex gap-3 text-sm">
+                            <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {{ $loop->last ? 'bg-blue-600' : 'bg-gray-300' }}"></span>
+                            <div>
+                                <div class="font-medium text-gray-800">{{ $e->statut->label() }}</div>
+                                <div class="text-gray-500">{{ $e->created_at->format('d/m/Y à H:i') }}, par {{ $e->user?->name ?? 'un compte supprimé' }}</div>
+                                @if($e->note)<div class="text-gray-600">{{ $e->note }}</div>@endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-5">
+            @if(in_array($colis->statut, [StatutColis::Enregistre, StatutColis::Embarque], true))
+                @if($colis->statut === StatutColis::Embarque)
+                    <button wire:click="receptionner" wire:loading.attr="disabled" class="{{ $bouton }}">Signaler l'arrivée</button>
+                @endif
+                <form wire:submit="embarquer" class="space-y-3 {{ $colis->statut === StatutColis::Embarque ? 'border-t border-gray-100 pt-5' : '' }}">
+                    <label for="voyage_instance_id" class="block text-sm font-semibold text-gray-800">{{ $colis->statut === StatutColis::Embarque ? 'Changer de car' : 'Charger dans un car' }}</label>
+                    @if($departs->isEmpty())
+                        <p class="text-sm text-gray-500">Aucun {{ $colis->statut === StatutColis::Embarque ? 'autre ' : '' }}départ {{ $colis->trajet() }} dans les trois prochains jours.</p>
+                    @else
+                        <select id="voyage_instance_id" wire:model="voyage_instance_id" class="{{ $champ }}">
+                            <option value="">Choisir un départ</option>
+                            @foreach($departs as $d)
+                                <option value="{{ $d->id }}">{{ ucfirst($d->getHeureDepart()->locale('fr')->translatedFormat('D j M, H\hi')) }}{{ $d->care ? ', '.$d->care->immatrculation : '' }}</option>
+                            @endforeach
+                        </select>
+                        @error('voyage_instance_id') <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
+                        <button type="submit" wire:loading.attr="disabled" class="{{ $colis->statut === StatutColis::Embarque ? 'w-full px-4 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg' : $bouton }}">{{ $colis->statut === StatutColis::Embarque ? 'Changer de car' : 'Charger le colis' }}</button>
+                    @endif
+                </form>
+            @elseif($colis->statut === StatutColis::Arrive)
+                <form wire:submit="remettre" class="space-y-3">
+                    <h2 class="text-sm font-semibold text-gray-800">Remettre le colis</h2>
+                    <div>
+                        <label for="retire_par" class="block text-sm font-medium text-gray-700 mb-1">Personne qui retire</label>
+                        <input id="retire_par" wire:model="retire_par" type="text" class="{{ $champ }}">
+                        @error('retire_par') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    @if($sansCode)
+                        <div>
+                            <label for="piece_identite" class="block text-sm font-medium text-gray-700 mb-1">Type et numéro de la pièce d'identité</label>
+                            <input id="piece_identite" wire:model="piece_identite" type="text" placeholder="CNIB B1234567" class="{{ $champ }}">
+                            @error('piece_identite') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @else
+                        <div>
+                            <label for="code_retrait" class="block text-sm font-medium text-gray-700 mb-1">Code de retrait</label>
+                            <input id="code_retrait" wire:model="code_retrait" type="text" inputmode="numeric" maxlength="6" autocomplete="off" class="{{ $champ }} tabular-nums">
+                            @error('code_retrait') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+                    <button type="button" wire:click="$toggle('sansCode')" class="text-sm text-blue-600 hover:text-blue-800">{{ $sansCode ? 'Utiliser le code de retrait' : 'Le client n\'a pas le code' }}</button>
+                    <button type="submit" wire:loading.attr="disabled" class="{{ $bouton }}">Remettre le colis</button>
+                </form>
+            @else
+                <p class="text-sm text-gray-600">{{ $colis->statut === StatutColis::Retire ? 'Ce colis a été remis, il n\'y a plus rien à faire.' : 'Cet envoi est annulé.' }}</p>
+            @endif
+
+            @if($colis->statut === StatutColis::Enregistre)
+                <div class="border-t border-gray-100 pt-5">
+                    @if($showAnnulation)
+                        <form wire:submit="annuler" class="space-y-3">
+                            <label for="motif" class="block text-sm font-medium text-gray-700">Motif de l'annulation</label>
+                            <input id="motif" wire:model="motif" type="text" class="{{ $champ }}">
+                            @error('motif') <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
+                            <p class="text-xs text-gray-500">{{ number_format($colis->montant, 0, ',', ' ') }} F sortent de la caisse et reviennent à l'expéditeur.</p>
+                            <button type="submit" class="w-full px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg">Annuler l'envoi</button>
+                        </form>
+                    @else
+                        <button type="button" wire:click="$set('showAnnulation', true)" class="text-sm font-medium text-red-600 hover:text-red-800">Annuler l'envoi</button>
+                    @endif
+                </div>
+            @endif
+        </div>
+    </div>
+</div>

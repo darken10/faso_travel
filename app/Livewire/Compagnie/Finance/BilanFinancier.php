@@ -5,6 +5,7 @@ namespace App\Livewire\Compagnie\Finance;
 use App\Enums\StatutPayement;
 use App\Enums\StatutTicket;
 use App\Helper\QueryHelpers;
+use App\Models\Colis\Colis;
 use App\Models\Finance\CategorieDepense;
 use App\Models\Finance\Depense;
 use App\Models\Finance\Recette;
@@ -43,7 +44,12 @@ class BilanFinancier extends Component
                 ->whereYear('date_recette', $year)
                 ->sum('montant');
 
-            $chartRecettes[] = $ticketRevenue + $manualRevenue;
+            $colisRevenue = Colis::ofCompagnie($compagnieId)->encaisses()
+                ->whereMonth('created_at', $month)
+                ->whereYear('created_at', $year)
+                ->sum('montant');
+
+            $chartRecettes[] = $ticketRevenue + $manualRevenue + $colisRevenue;
 
             $chartDepenses[] = Depense::where('compagnie_id', $compagnieId)
                 ->whereMonth('date_depense', $month)
@@ -65,7 +71,8 @@ class BilanFinancier extends Component
         $totalTicketRecettes = QueryHelpers::AllPaymentsOfMyCompagnie(StatutPayement::Complete, [StatutTicket::Payer, StatutTicket::Valider])
             ->sum('montant');
         $totalManualRecettes = Recette::where('compagnie_id', $compagnieId)->sum('montant');
-        $totalRecettes = $totalTicketRecettes + $totalManualRecettes;
+        $totalColisRecettes = (int) Colis::ofCompagnie($compagnieId)->encaisses()->sum('montant');
+        $totalRecettes = $totalTicketRecettes + $totalManualRecettes + $totalColisRecettes;
         $totalDepenses = Depense::where('compagnie_id', $compagnieId)->sum('montant');
         $solde = $totalRecettes - $totalDepenses;
 
@@ -80,7 +87,9 @@ class BilanFinancier extends Component
         $recettesMois = QueryHelpers::AllPaymentsOfMyCompagnie(StatutPayement::Complete, [StatutTicket::Payer, StatutTicket::Valider])
                 ->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('montant')
             + Recette::where('compagnie_id', $compagnieId)
-                ->whereMonth('date_recette', now()->month)->whereYear('date_recette', now()->year)->sum('montant');
+                ->whereMonth('date_recette', now()->month)->whereYear('date_recette', now()->year)->sum('montant')
+            + Colis::ofCompagnie($compagnieId)->encaisses()
+                ->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('montant');
         $depensesMois = Depense::where('compagnie_id', $compagnieId)
             ->whereMonth('date_depense', now()->month)->whereYear('date_depense', now()->year)->sum('montant');
 
@@ -89,7 +98,7 @@ class BilanFinancier extends Component
             'doughnutData',
             'totalRecettes', 'totalDepenses', 'solde',
             'recettesMois', 'depensesMois',
-            'totalTicketRecettes', 'totalManualRecettes',
+            'totalTicketRecettes', 'totalManualRecettes', 'totalColisRecettes',
             'totalReductionsPromo'
         ));
     }

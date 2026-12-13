@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V2\CompagnieSettingController as CompagnieSettingCo
 use App\Http\Controllers\Api\V2\StationController as StationControllerV2;
 use App\Http\Controllers\Api\V2\MeteoController as MeteoControllerV2;
 use App\Http\Controllers\Api\V2\AlerteVoyageController as AlerteVoyageControllerV2;
+use App\Http\Controllers\Api\V2\ColisController as ColisControllerV2;
 use App\Http\Controllers\Api\V2\AchatGroupeController as AchatGroupeControllerV2;
 
 // API V2
@@ -110,6 +111,12 @@ Route::prefix('v2')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+    });
+
+    // Colis : envois du voyageur, et suivi par code
+    Route::prefix('/parcels')->middleware(['auth:sanctum', 'throttle:30,1'])->controller(ColisControllerV2::class)->name('api.v2.parcels.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{code}', 'show')->name('show');
     });
 
     // Routes acheter V2

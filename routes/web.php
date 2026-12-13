@@ -210,6 +210,14 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
         return app(\App\Services\Ticket\PdfService::class)->stream($ticket, 'ticket-'.$ticket->numero_ticket.'.pdf');
     })->name('tickets.print')->middleware('can.rbac:guichet.ticket.print');
     Route::get('/tickets/{ticketId}', \App\Livewire\Compagnie\Ticket\TicketShow::class)->name('tickets.show')->middleware('can.rbac:guichet.ticket.view.gare');
+    Route::get('/colis', \App\Livewire\Compagnie\Colis\ColisManager::class)->name('colis')->middleware('can.rbac:colis.envoi.view');
+    Route::get('/colis/{colis}', \App\Livewire\Compagnie\Colis\ColisShow::class)->whereNumber('colis')->name('colis.show')->middleware('can.rbac:colis.envoi.view');
+    // Le reçu porte le code de retrait : seul qui peut enregistrer un colis l'imprime.
+    Route::get('/colis/{colis}/print', function (int $colis) {
+        $colis = \App\Models\Colis\Colis::ofCompagnie((int) auth()->user()->compagnie_id)->findOrFail($colis);
+
+        return app(\App\Services\Colis\ColisPdfService::class)->document($colis)->stream('colis-'.$colis->code.'.pdf');
+    })->whereNumber('colis')->name('colis.print')->middleware('can.rbac:colis.envoi.register');
     Route::get('/caisse', \App\Livewire\Compagnie\Caisse\GestionCaisse::class)->name('caisse')->middleware('can.rbac:caisse.session.view.own');
     Route::get('/caisse/{caisse}', \App\Livewire\Compagnie\Caisse\DetailCaisse::class)->name('caisse.detail')->middleware('can.rbac:caisse.session.view.own');
     Route::get('/caisses-historique', \App\Livewire\Compagnie\Caisse\HistoriqueCaisses::class)->name('caisses-historique')->middleware('can.rbac:caisse.historique.view');

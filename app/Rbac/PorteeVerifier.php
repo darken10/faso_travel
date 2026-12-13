@@ -2,6 +2,7 @@
 
 namespace App\Rbac;
 
+use App\Models\Colis\Colis;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Compagnie\Gare;
 use App\Models\Ticket\Ticket;
@@ -111,6 +112,11 @@ class PorteeVerifier
 
         if ($sujet instanceof User) {
             return $sujet->gareIds();
+        }
+
+        // Le colis relève des deux gares : l'une le charge, l'autre le remet.
+        if ($sujet instanceof Colis) {
+            return [(int) $sujet->gare_depart_id, (int) $sujet->gare_arrivee_id];
         }
 
         $voyage = match (true) {

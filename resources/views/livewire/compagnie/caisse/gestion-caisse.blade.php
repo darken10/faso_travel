@@ -36,6 +36,9 @@
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <p class="text-xs text-gray-500 mb-1">Tickets vendus</p>
                 <p class="text-2xl font-bold text-gray-800">{{ $stats['nombre_tickets'] ?? 0 }}</p>
+                @if($stats['nombre_colis'] ?? 0)
+                    <p class="text-xs text-gray-500 mt-1">et {{ $stats['nombre_colis'] }} colis pour {{ number_format($stats['total_colis'], 0, ',', ' ') }} F</p>
+                @endif
             </div>
         </div>
 

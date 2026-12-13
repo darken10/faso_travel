@@ -4,6 +4,7 @@ namespace App\Models\Finance;
 
 use App\Enums\StatutCaisse;
 use App\Enums\StatutPayement;
+use App\Models\Colis\Colis;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Ticket\Ticket;
 use App\Models\User;
@@ -65,6 +66,11 @@ class Caisse extends Model
         return $this->hasMany(Ticket::class);
     }
 
+    public function colis(): HasMany
+    {
+        return $this->hasMany(Colis::class);
+    }
+
     public function bordereauVersement(): HasOne
     {
         return $this->hasOne(BordereauVersement::class);
@@ -75,18 +81,22 @@ class Caisse extends Model
         return $this->statut === StatutCaisse::Ouverte;
     }
 
-    /**
-     * Get the total revenue from ticket sales during this session.
-     */
+    /** Espèces encaissées pendant la session : billets et colis. */
     public function totalVentes(): int
     {
         return $this->totalEspeces();
     }
 
+    /** Prix des colis encaissés au guichet, toujours en espèces. */
+    public function totalColis(): int
+    {
+        return (int) $this->colis()->encaisses()->sum('montant');
+    }
+
     /** Montant effectivement détenu par l'agent, hors paiements électroniques. */
     public function totalEspeces(): int
     {
-        return (int) $this->tickets()
+        return $this->totalColis() + (int) $this->tickets()
             ->whereHas('payements', fn ($q) => $q
                 ->where('statut', StatutPayement::Complete->value)
                 ->where('moyen_payment', \App\Enums\MoyenPayment::ESPECE->value))
@@ -103,6 +113,11 @@ class Caisse extends Model
     public function nombreTickets(): int
     {
         return $this->tickets()->count();
+    }
+
+    public function nombreColis(): int
+    {
+        return $this->colis()->encaisses()->count();
     }
 
     /**

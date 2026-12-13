@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\VoyageTicketController;
 use App\Http\Controllers\Api\Admin\TicketController;
 use App\Http\Controllers\Api\Admin\SyncController;
 use App\Http\Controllers\Api\Admin\AgentAuthController;
+use App\Http\Controllers\Api\Admin\ColisController;
 
 
 // ─── Agent login (pas de sanctum) ─────────────────────────────────────────────
@@ -42,6 +43,15 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
     // ─── Passagers ────────────────────────────────────────────────────────────
     Route::prefix('/passengers')->name('passengers.')->group(function () {
         Route::get('/{ticketId}', [TicketController::class, 'getPassengerByTicket'])->name('detail');
+    });
+
+    // ─── Colis ────────────────────────────────────────────────────────────────
+    Route::prefix('/parcels')->name('parcels.')->middleware('throttle:60,1')->controller(ColisController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{code}', 'show')->name('show');
+        Route::post('/{code}/load', 'load')->name('load');
+        Route::post('/{code}/receive', 'receive')->name('receive');
+        Route::post('/{code}/deliver', 'deliver')->name('deliver');
     });
 
     // ─── Sync ─────────────────────────────────────────────────────────────────

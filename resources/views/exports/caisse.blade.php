@@ -46,7 +46,7 @@
     <table class="cards">
         <tr>
             <td><div class="clabel">Fond initial</div><div class="cval">{{ number_format($caisse->montant_ouverture, 0, ',', ' ') }} F</div></td>
-            <td><div class="clabel">Total ventes</div><div class="cval">{{ number_format($caisse->totalVentes(), 0, ',', ' ') }} F</div></td>
+            <td><div class="clabel">Total ventes</div><div class="cval">{{ number_format($caisse->totalVentes(), 0, ',', ' ') }} F</div>@if($nbColis = $caisse->nombreColis())<div class="clabel">dont {{ $nbColis }} colis : {{ number_format($caisse->totalColis(), 0, ',', ' ') }} F</div>@endif</td>
             <td><div class="clabel">Montant attendu</div><div class="cval">{{ number_format($caisse->calculerMontantAttendu(), 0, ',', ' ') }} F</div></td>
             <td>
                 <div class="clabel">{{ $isOpen ? 'Nb. tickets' : 'Écart' }}</div>

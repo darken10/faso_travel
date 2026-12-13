@@ -185,7 +185,7 @@ class AgentAuthController extends Controller
         $abilites = [];
 
         foreach (array_keys($user->permissionsEffectives()) as $permission) {
-            if (str_starts_with($permission, 'embarquement.')) {
+            if (str_starts_with($permission, 'embarquement.') || str_starts_with($permission, 'colis.')) {
                 $abilites[] = $permission;
             }
         }

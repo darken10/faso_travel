@@ -18,6 +18,7 @@ enum PermissionDomaine: string
     case Guichet = 'guichet';
     case Embarquement = 'embarquement';
     case Caisse = 'caisse';
+    case Colis = 'colis';
     case Finance = 'finance';
     case RessourcesHumaines = 'rh';
     case Contenu = 'contenu';
@@ -34,6 +35,7 @@ enum PermissionDomaine: string
             self::Guichet => 'Guichet et billetterie',
             self::Embarquement => 'Embarquement',
             self::Caisse => 'Caisse',
+            self::Colis => 'Colis',
             self::Finance => 'Finance et comptabilité',
             self::RessourcesHumaines => 'Ressources humaines',
             self::Contenu => 'Contenu et communication',

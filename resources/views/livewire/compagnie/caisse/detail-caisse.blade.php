@@ -38,6 +38,9 @@
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <p class="text-xs text-gray-500 mb-1">Total ventes</p>
             <p class="text-xl font-bold text-blue-600">{{ number_format($caisse->totalVentes(), 0, ',', ' ') }} F</p>
+            @if($nbColis = $caisse->nombreColis())
+                <p class="text-xs text-gray-500 mt-1">dont {{ $nbColis }} colis pour {{ number_format($caisse->totalColis(), 0, ',', ' ') }} F</p>
+            @endif
         </div>
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <p class="text-xs text-gray-500 mb-1">Montant attendu</p>
