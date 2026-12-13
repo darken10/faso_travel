@@ -46,14 +46,14 @@
                     <div><dt class="text-gray-500">Prix encaissé</dt><dd class="font-semibold text-gray-800">{{ number_format($colis->montant, 0, ',', ' ') }} F @if($colis->valeur_declaree)<br><span class="font-normal text-gray-500">Valeur déclarée : {{ number_format($colis->valeur_declaree, 0, ',', ' ') }} F</span>@endif @if($colis->prix_calcule && $colis->prix_calcule !== $colis->montant)<br><span class="font-normal text-amber-700">Prix du tarif : {{ number_format($colis->prix_calcule, 0, ',', ' ') }} F</span>@endif</dd></div>
                     <div><dt class="text-gray-500">Départ</dt><dd class="text-gray-800">{{ $colis->gareDepart?->name }}</dd></div>
                     <div><dt class="text-gray-500">À retirer à</dt><dd class="text-gray-800">{{ $colis->gareArrivee?->name }}</dd></div>
-                    @if(in_array($colis->statut, [StatutColis::Transit, StatutColis::Manquant], true))
+                    @if(in_array($colis->statut, [StatutColis::Transit, StatutColis::Manquant, StatutColis::Perdu], true))
                         <div><dt class="text-gray-500">{{ $colis->statut === StatutColis::Transit ? 'Se trouve à' : 'Vu pour la dernière fois à' }}</dt><dd class="text-gray-800">{{ $colis->gareActuelle?->name }}</dd></div>
                     @endif
                     @if($colis->envoi)
                         <div><dt class="text-gray-500">Envoi</dt><dd><a class="text-blue-600 hover:text-blue-800" href="{{ route('panel.compagnie.colis.envoi', $colis->envoi) }}">{{ $colis->envoi->numero() }}</a> <span class="text-gray-800">{{ $colis->envoi->transport() }}</span></dd></div>
                     @endif
                     @if($colis->retire_par)
-                        <div><dt class="text-gray-500">Remis à</dt><dd class="text-gray-800">{{ $colis->retire_par }}</dd></div>
+                        <div><dt class="text-gray-500">Remis à</dt><dd class="text-gray-800">{{ $colis->retire_par }}@if($colis->frais_garde)<br><span class="text-gray-500">{{ number_format($colis->frais_garde, 0, ',', ' ') }} F de garde payés</span>@endif</dd></div>
                     @endif
                 </dl>
             </div>
@@ -113,7 +113,7 @@
                         @forelse($colis->messages as $m)
                             <li class="flex items-start justify-between gap-3">
                                 <div>
-                                    <div class="text-gray-800">{{ $m->canal === 'whatsapp' ? 'WhatsApp' : 'SMS' }} {{ $m->role === 'destinataire' ? 'au destinataire' : 'à l\'expéditeur' }}{{ $m->evenement === 'retrait' ? ', colis retiré' : ', colis arrivé' }}</div>
+                                    <div class="text-gray-800">{{ $m->canal === 'whatsapp' ? 'WhatsApp' : 'SMS' }} {{ $m->role === 'destinataire' ? 'au destinataire' : 'à l\'expéditeur' }}, {{ $m->evenementLisible() }}</div>
                                     <div class="text-xs text-gray-500">{{ Telephone::afficher($m->telephone) }}</div>
                                     @if($m->erreur)<div class="text-xs text-red-600">{{ $m->erreur }}</div>@endif
                                 </div>
@@ -129,7 +129,7 @@
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-5">
             @if($colis->statut === StatutColis::Arrive && $peutRemettre)
-                <form wire:submit="remettre" class="space-y-3">
+                <form wire:submit="remettre({{ $garde['montant'] }})" class="space-y-3">
                     <h2 class="text-sm font-semibold text-gray-800">Remettre le colis</h2>
                     <div>
                         <label for="retire_par" class="block text-sm font-medium text-gray-700 mb-1">Personne qui retire</label>
@@ -147,18 +147,66 @@
 
                     @include('livewire.compagnie.colis.piece-form', ['numeroExige' => $sansCode || $pieceObligatoire])
 
-                    <button type="submit" wire:loading.attr="disabled" wire:target="remettre,photo_recto,photo_verso" class="{{ $bouton }}">Remettre le colis</button>
+                    @if($garde['montant'] > 0)
+                        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                            <p class="font-semibold">{{ number_format($garde['montant'], 0, ',', ' ') }} F de garde à encaisser</p>
+                            <p>{{ $garde['jours'] }} jour{{ $garde['jours'] > 1 ? 's' : '' }} à {{ number_format($garde['prix_jour'], 0, ',', ' ') }} F, arrivé le {{ $colis->arrive_at->format('d/m/Y') }}.</p>
+                            @unless($caisseOuverte)<p class="mt-1"><a href="{{ route('panel.compagnie.caisse') }}" class="font-semibold underline">Ouvrez votre caisse</a> pour l'encaisser.</p>@endunless
+                        </div>
+                    @endif
+                    <button type="submit" wire:loading.attr="disabled" wire:target="remettre,photo_recto,photo_verso" @disabled($garde['montant'] > 0 && ! $caisseOuverte) class="{{ $bouton }}">{{ $garde['montant'] > 0 ? 'Encaisser '.number_format($garde['montant'], 0, ',', ' ').' F et remettre' : 'Remettre le colis' }}</button>
                 </form>
+                @if($garde['montant'] > 0 && $peutGererLitige)
+                    <x-colis.litige nom="garde" :ouvert="$formulaire" action="offrirGarde" libelle="Offrir la garde" valider="Offrir la garde" question="Pourquoi la garde est-elle offerte ?"/>
+                @endif
             @else
                 <p class="text-sm text-gray-600">{{ match($colis->statut) {
                     StatutColis::Enregistre => 'Ce colis attend son départ. L\'agent le scanne quand il le charge.',
                     StatutColis::Embarque => 'Ce colis est en route. L\'agent de la gare d\'arrivée le scanne au déchargement.',
                     StatutColis::Transit => 'Ce colis n\'est pas à sa gare. Il doit être chargé dans une nouvelle sortie vers '.$colis->gareArrivee?->name.'.',
                     StatutColis::Manquant => 'Ce colis était chargé mais n\'a pas été scanné à l\'arrivée. Dès qu\'un agent le scanne, il reprend son parcours.',
+                    StatutColis::Perdu => 'Ce colis est déclaré perdu : '.$colis->perte?->motif,
                     StatutColis::Arrive => 'Ce colis attend son destinataire à '.$colis->gareArrivee?->name.'.',
                     StatutColis::Retire => 'Ce colis a été remis, il n\'y a plus rien à faire.',
                     StatutColis::Annule => 'Cet envoi est annulé.',
                 } }}</p>
+            @endif
+
+            @if($colis->statut === StatutColis::Manquant && $peutGererLitige)
+                <x-colis.litige nom="perte" :ouvert="$formulaire" action="declarerPerdu" libelle="Déclarer ce colis perdu" valider="Déclarer perdu" question="Que s'est-il passé ?" danger>
+                    <x-colis.champ nom="dedommagement" libelle="Dédommagement du client en F" type="number" min="0" inputmode="numeric" :aide="$plafond ? 'Au plus '.number_format($plafond, 0, ',', ' ').' F : valeur déclarée et prix de l\'envoi. 0 si rien n\'est dû.' : '0 si rien n\'est dû.'" wire:model="dedommagement"/>
+                </x-colis.litige>
+            @endif
+
+            @if($colis->perte)
+                <div class="border-t border-gray-100 pt-5 space-y-3 text-sm">
+                    <div class="flex items-baseline justify-between gap-3"><span class="text-gray-600">Dédommagement</span><span class="text-lg font-semibold text-gray-900 tabular-nums">{{ number_format($colis->perte->montant, 0, ',', ' ') }} F</span></div>
+                    <p class="text-gray-500">Décidé par {{ $colis->perte->decidePar?->name ?? 'un compte supprimé' }} le {{ $colis->perte->created_at->format('d/m/Y') }}.</p>
+                    @if($colis->perte->paye_at)
+                        <p class="text-gray-800">Versé à {{ $colis->perte->beneficiaire }} le {{ $colis->perte->paye_at->format('d/m/Y à H:i') }} par {{ $colis->perte->payePar?->name ?? 'un compte supprimé' }}.</p>
+                        @if($peutVerser)<x-edition.actions type="dedommagement" :parametres="['id' => $colis->perte->id]"/>@endif
+                    @elseif($colis->perte->montant > 0 && $peutVerser)
+                        @if($formulaire === 'versement')
+                            <form wire:submit="verserDedommagement" class="space-y-3">
+                                <x-colis.champ nom="beneficiaire" libelle="Personne qui reçoit l'argent" wire:model="beneficiaire"/>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="beneficiaire_piece_type" class="block text-sm font-medium text-gray-700 mb-1">Pièce</label>
+                                        <select id="beneficiaire_piece_type" wire:model="beneficiaire_piece_type" class="{{ $champ }}">@foreach(\App\Enums\TypePiece::cases() as $type)<option value="{{ $type->value }}">{{ $type->label() }}</option>@endforeach</select>
+                                    </div>
+                                    <x-colis.champ nom="beneficiaire_piece_numero" libelle="Numéro" wire:model="beneficiaire_piece_numero"/>
+                                </div>
+                                @unless($caisseOuverte)<p class="text-amber-800"><a href="{{ route('panel.compagnie.caisse') }}" class="font-semibold underline">Ouvrez votre caisse</a> : l'argent en sort.</p>@endunless
+                                <button type="submit" wire:loading.attr="disabled" @disabled(! $caisseOuverte) class="{{ $bouton }}">Verser {{ number_format($colis->perte->montant, 0, ',', ' ') }} F</button>
+                            </form>
+                        @else
+                            <button type="button" wire:click="ouvrirFormulaire('versement')" class="{{ $bouton }}">Verser le dédommagement</button>
+                        @endif
+                    @endif
+                </div>
+                @if(! $colis->perte->paye_at && $peutGererLitige)
+                    <x-colis.litige nom="retrouve" :ouvert="$formulaire" action="annulerPerte" libelle="Annuler la déclaration de perte" valider="Annuler la déclaration" question="Pourquoi l'annuler ?"/>
+                @endif
             @endif
 
             @if($colis->statut === StatutColis::Enregistre)

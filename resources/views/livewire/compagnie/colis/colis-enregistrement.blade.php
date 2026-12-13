@@ -19,8 +19,8 @@
             <div class="grid sm:grid-cols-2 gap-6 items-start">
                 <section class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
                     <h2 class="text-sm font-semibold text-gray-800">Expéditeur</h2>
+                    <x-colis.champ nom="expediteur_telephone" libelle="Téléphone" type="tel" placeholder="70 12 34 56" aide="Commencez par le numéro : un client déjà venu se remplit tout seul." wire:model.live.debounce.500ms="expediteur_telephone"/>
                     <x-colis.champ nom="expediteur_nom" libelle="Nom et prénoms" wire:model="expediteur_nom"/>
-                    <x-colis.champ nom="expediteur_telephone" libelle="Téléphone" type="tel" placeholder="70 12 34 56" wire:model="expediteur_telephone"/>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="expediteur_piece_type" class="block text-sm font-medium text-gray-700 mb-1">Pièce</label>
@@ -33,8 +33,18 @@
                 </section>
                 <section class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
                     <h2 class="text-sm font-semibold text-gray-800">Destinataire</h2>
+                    @if($habituels->isNotEmpty())
+                        <div>
+                            <p class="text-sm text-gray-600 mb-2">Cet expéditeur envoie souvent à :</p>
+                            <div class="flex flex-wrap gap-2">
+                                @foreach($habituels as $h)
+                                    <button type="button" wire:key="habituel-{{ $loop->index }}" wire:click="choisirDestinataire({{ $loop->index }})" class="px-3 py-2 text-sm text-left border border-gray-200 rounded-lg text-gray-800 hover:bg-blue-50 hover:border-blue-300">{{ $h['nom'] }}<span class="text-gray-500">, {{ $h['ville'] }}</span></button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                    <x-colis.champ nom="destinataire_telephone" libelle="Téléphone" type="tel" placeholder="70 12 34 56" aide="Il reçoit ici le message d'arrivée et son code de retrait." wire:model.live.debounce.500ms="destinataire_telephone"/>
                     <x-colis.champ nom="destinataire_nom" libelle="Nom et prénoms" wire:model="destinataire_nom"/>
-                    <x-colis.champ nom="destinataire_telephone" libelle="Téléphone" type="tel" placeholder="70 12 34 56" aide="Il reçoit ici le message d'arrivée et son code de retrait." wire:model="destinataire_telephone"/>
                 </section>
             </div>
 

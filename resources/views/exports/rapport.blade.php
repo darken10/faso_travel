@@ -16,11 +16,18 @@
             <tr><td>Réductions promo ({{ $data['ticketsAvecPromo'] }} ticket{{ $data['ticketsAvecPromo'] > 1 ? 's' : '' }})</td><td class="droite">-{{ Montant::fcfa($data['reductionsPromo']) }}</td></tr>
         @endif
         <tr><td>Billetterie nette</td><td class="droite">{{ Montant::fcfa($data['revenueBilletterie']) }}</td></tr>
-        <tr><td>Recettes manuelles</td><td class="droite">{{ Montant::fcfa($data['recettesManuelles']) }}</td></tr>
+        <tr><td>Colis</td><td class="droite">{{ Montant::fcfa($data['revenueColis']) }}</td></tr>
+        @foreach(['revenueBagages' => 'Suppléments bagages', 'revenueGarde' => 'Garde de colis', 'autresRecettes' => 'Autres recettes'] as $cle => $libelle)
+            @if($data[$cle] > 0)<tr><td>{{ $libelle }}</td><td class="droite">{{ Montant::fcfa($data[$cle]) }}</td></tr>@endif
+        @endforeach
         <tr><td class="gras">Total des recettes</td><td class="droite gras">{{ Montant::fcfa($data['totalRecettes']) }}</td></tr>
         <tr><td>Dépenses</td><td class="droite">{{ Montant::fcfa($data['totalDepenses']) }}</td></tr>
         <tr class="total"><td>Bénéfice net</td><td class="droite {{ $data['benefice'] >= 0 ? 'positif' : 'negatif' }}">{{ Montant::fcfa($data['benefice']) }}</td></tr>
     </table>
+
+    @if($data['versements'] > 0)
+        <p class="note">Versements de caisse comptabilisés sur la période : {{ Montant::fcfa($data['versements']) }}. Ils viennent des ventes ci-dessus et ne s'y ajoutent pas.</p>
+    @endif
 
     {{-- ── Top trajets ──────────────────────────────────────────────── --}}
     <h2>Top trajets</h2>
@@ -42,16 +49,18 @@
     {{-- ── Ventes par agent ─────────────────────────────────────────── --}}
     <h2>Ventes par agent</h2>
     <table class="liste">
-        <thead><tr><th>Agent</th><th class="droite">Tickets</th><th class="droite">Montant encaissé</th></tr></thead>
+        <thead><tr><th>Agent</th><th class="droite">Tickets</th><th class="droite">Colis</th><th class="droite">Bagages</th><th class="droite">Montant encaissé</th></tr></thead>
         <tbody>
             @forelse($data['parAgent'] as $r)
                 <tr>
                     <td>{{ $r['agent'] }}</td>
                     <td class="droite">{{ $r['tickets'] }}</td>
+                    <td class="droite">{{ $r['colis'] }}</td>
+                    <td class="droite">{{ $r['bagages'] }}</td>
                     <td class="droite">{{ Montant::fcfa($r['montant']) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="3" class="vide">Aucune vente sur la période.</td></tr>
+                <tr><td colspan="5" class="vide">Aucune vente sur la période.</td></tr>
             @endforelse
         </tbody>
     </table>

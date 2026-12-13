@@ -14,11 +14,10 @@
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <p class="text-xs text-gray-500 mb-1">Total recettes</p>
             <p class="text-2xl font-bold text-green-600">{{ number_format($totalRecettes, 0, ',', ' ') }} <span class="text-sm font-normal text-gray-400">F</span></p>
-            <p class="text-xs text-gray-400 mt-1">Tickets: {{ number_format($totalTicketRecettes, 0, ',', ' ') }} F · Colis: {{ number_format($totalColisRecettes, 0, ',', ' ') }} F · Manuel: {{ number_format($totalManualRecettes, 0, ',', ' ') }} F</p>
             @if($totalReductionsPromo > 0)
                 <p class="text-xs text-purple-500 mt-1">
                     <span class="font-medium">−{{ number_format($totalReductionsPromo, 0, ',', ' ') }} F</span> de réductions promo
-                    <span class="text-gray-400">· brut {{ number_format($totalTicketRecettes + $totalReductionsPromo, 0, ',', ' ') }} F</span>
+                    <span class="text-gray-400">· brut {{ number_format($detail['billets'] + $totalReductionsPromo, 0, ',', ' ') }} F</span>
                 </p>
             @endif
         </div>
@@ -35,6 +34,19 @@
             <p class="text-sm font-semibold text-green-600">+{{ number_format($recettesMois, 0, ',', ' ') }} F</p>
             <p class="text-sm font-semibold text-red-500 mt-0.5">-{{ number_format($depensesMois, 0, ',', ' ') }} F</p>
         </div>
+    </div>
+
+    {{-- D'où vient l'argent --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-6">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">D'où viennent les recettes</h3>
+        <dl class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 text-sm">
+            @foreach(['billets' => 'Billets', 'colis' => 'Colis', 'bagages' => 'Suppléments bagages', 'garde' => 'Garde de colis', 'autres' => 'Autres recettes'] as $cle => $libelle)
+                <div><dt class="text-gray-500">{{ $libelle }}</dt><dd class="font-semibold text-gray-800 tabular-nums">{{ number_format($detail[$cle], 0, ',', ' ') }} F</dd></div>
+            @endforeach
+        </dl>
+        @if($detail['versements'] > 0)
+            <p class="mt-4 pt-4 border-t border-gray-100 text-sm text-gray-600">Les caisses ont versé {{ number_format($detail['versements'], 0, ',', ' ') }} F à la comptabilité. Cet argent vient des ventes ci-dessus : il n'est pas ajouté une seconde fois.</p>
+        @endif
     </div>
 
     {{-- Charts --}}

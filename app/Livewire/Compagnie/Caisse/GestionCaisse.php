@@ -111,10 +111,10 @@ class GestionCaisse extends Component
             $stats = [
                 'total_ventes' => $totalVentes,
                 'nombre_tickets' => $caisse->nombreTickets(),
-                'nombre_colis' => $caisse->nombreColis(),
-                'total_colis' => $caisse->totalColis(),
+                'par_nature' => $caisse->totauxParNature(),
+                'total_sorties' => $caisse->totalSorties(),
                 'montant_ouverture' => $caisse->montant_ouverture,
-                'montant_courant' => $caisse->montant_ouverture + $totalVentes,
+                'montant_courant' => $caisse->calculerMontantAttendu(),
             ];
         }
 

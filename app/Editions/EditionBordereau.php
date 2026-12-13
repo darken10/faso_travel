@@ -65,7 +65,7 @@ class EditionBordereau extends ModeleEdition
 
     public function donnees(): array
     {
-        return ['bordereau' => $this->bordereau, 'ventes' => $this->bordereau->caisse->lignesVentes()];
+        return ['bordereau' => $this->bordereau, 'ventes' => $this->bordereau->caisse->lignesVentes(), 'sorties' => $this->bordereau->caisse->lignesSorties()];
     }
 
     public function vue(): string

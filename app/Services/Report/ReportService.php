@@ -4,16 +4,22 @@ namespace App\Services\Report;
 
 use App\Enums\StatutPayement;
 use App\Enums\StatutTicket;
+use App\Models\Bagage\Bagage;
+use App\Models\Colis\Colis;
+use App\Models\Finance\Caisse;
 use App\Models\Finance\Depense;
-use App\Models\Finance\Recette;
 use App\Models\Ticket\Payement;
 use App\Models\Ticket\Ticket;
+use App\Services\Finance\RecettesService;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class ReportService
 {
+    public function __construct(private readonly RecettesService $recettes) {}
+
     /**
      * Agrège toutes les statistiques d'une compagnie sur une période.
      *
@@ -24,20 +30,22 @@ class ReportService
         $start = $start->copy()->startOfDay();
         $end   = $end->copy()->endOfDay();
 
-        // ── Tickets payés/validés de la période (par date de vente) ────────────
-        $tickets = Ticket::withoutGlobalScopes()
-            ->whereHas('voyageInstance.voyage', fn ($q) => $q->where('compagnie_id', $compagnieId))
+        // ── Billets encaissés sur la période ───────────────────────────────────
+        // Datés par le paiement, comme le bilan : un billet réservé lundi et payé mardi compte mardi.
+        $abouti = fn ($q) => $q->where('statut', StatutPayement::Complete)->whereBetween('created_at', [$start, $end]);
+        $tickets = Ticket::ofCompagnie($compagnieId)
             ->whereIn('statut', [StatutTicket::Payer, StatutTicket::Valider])
-            ->whereBetween('created_at', [$start, $end])
+            ->whereHas('payements', $abouti)
             ->with([
-                'user:id,first_name,last_name,name',
-                'payements:id,ticket_id,montant',
+                'payements' => $abouti,
+                'caisse' => fn ($q) => $q->withoutGlobalScopes()->with('user'),
                 'voyageInstance.voyage.trajet.depart:id,name',
                 'voyageInstance.voyage.trajet.arriver:id,name',
             ])
             ->get();
 
-        $revenueBilletterie = $tickets->sum(fn ($t) => $t->payements->sum('montant'));
+        $detail = $this->recettes->periode($compagnieId, $start, $end);
+        $revenueBilletterie = $detail['billets'];
         $ticketsCount       = $tickets->count();
 
         // Réductions accordées via codes promo sur la période.
@@ -60,25 +68,9 @@ class ReportService
             ->values()
             ->all();
 
-        // ── Ventes par agent ───────────────────────────────────────────────────
-        $parAgent = $tickets
-            ->groupBy('user_id')
-            ->map(fn ($grp) => [
-                'agent'   => optional($grp->first()->user)->name
-                    ?? trim((optional($grp->first()->user)->first_name ?? '') . ' ' . (optional($grp->first()->user)->last_name ?? ''))
-                    ?: '—',
-                'tickets' => $grp->count(),
-                'montant' => $grp->sum(fn ($t) => $t->payements->sum('montant')),
-            ])
-            ->sortByDesc('montant')
-            ->values()
-            ->all();
+        $parAgent = $this->ventesParAgent($compagnieId, $tickets, $start, $end);
 
         // ── Finances ───────────────────────────────────────────────────────────
-        $recettesManuelles = (int) Recette::where('compagnie_id', $compagnieId)
-            ->whereBetween('date_recette', [$start->toDateString(), $end->toDateString()])
-            ->sum('montant');
-
         $depenses = Depense::where('compagnie_id', $compagnieId)
             ->whereBetween('date_depense', [$start->toDateString(), $end->toDateString()])
             ->with('categorie:id,nom')
@@ -93,7 +85,7 @@ class ReportService
             ->values()
             ->all();
 
-        $totalRecettes = (int) $revenueBilletterie + $recettesManuelles;
+        $totalRecettes = $detail['total'];
         $benefice      = $totalRecettes - $totalDepenses;
 
         $embarques  = $this->ticketsEmbarques($compagnieId, $start, $end);
@@ -106,7 +98,11 @@ class ReportService
             'reductionsPromo'      => $reductionsPromo,
             'revenueBrut'          => (int) $revenueBilletterie + $reductionsPromo,
             'ticketsAvecPromo'     => $ticketsAvecPromo,
-            'recettesManuelles'    => $recettesManuelles,
+            'revenueColis'         => $detail['colis'],
+            'revenueGarde'         => $detail['garde'],
+            'revenueBagages'       => $detail['bagages'],
+            'autresRecettes'       => $detail['autres'],
+            'versements'           => $detail['versements'],
             'totalRecettes'        => $totalRecettes,
             'totalDepenses'        => $totalDepenses,
             'benefice'             => $benefice,
@@ -124,6 +120,40 @@ class ReportService
             'pausesAutoCount'      => count($pausesAuto),
             'pausesAutoMontant'    => (int) array_sum(array_column($pausesAuto, 'montant')),
         ];
+    }
+
+    /**
+     * Ce que chaque vendeur a encaissé. Le vendeur est le titulaire de la caisse, pas
+     * l'acheteur du billet ; sans caisse, la vente vient de l'application.
+     *
+     * @param  Collection<int, Ticket>  $tickets
+     * @return list<array{agent: string, tickets: int, colis: int, bagages: int, montant: int}>
+     */
+    private function ventesParAgent(int $compagnieId, Collection $tickets, Carbon $start, Carbon $end): array
+    {
+        $caisse = fn (string $relation): array => [$relation => fn ($q) => $q->withoutGlobalScopes()->with('user')];
+        $vente = fn (?Caisse $c, string $nature, int $montant): array => [
+            'cle' => $c?->user_id ?? ($c ? 'supprime' : 'ligne'),
+            'agent' => $c ? ($c->user ? $this->nomUtilisateur($c->user) : 'Compte supprimé') : 'Vente en ligne',
+            'nature' => $nature, 'montant' => $montant,
+        ];
+
+        return $tickets->toBase()->map(fn (Ticket $t) => $vente($t->caisse, 'tickets', (int) $t->payements->sum('montant')))
+            ->concat($this->recettes->colis($compagnieId, $start, $end)->with($caisse('caisse'))->get()
+                ->map(fn (Colis $c) => $vente($c->caisse, 'colis', $c->montant)))
+            ->concat($this->recettes->garde($compagnieId, $start, $end)->with($caisse('gardeCaisse'))->get()
+                ->map(fn (Colis $c) => $vente($c->gardeCaisse, 'garde', $c->frais_garde)))
+            ->concat($this->recettes->bagages($compagnieId, $start, $end)->with($caisse('caisse'))->get()
+                ->map(fn (Bagage $b) => $vente($b->caisse, 'bagages', $b->montant)))
+            ->groupBy('cle')
+            ->map(fn (Collection $lignes): array => [
+                'agent' => $lignes->first()['agent'],
+                'tickets' => $lignes->where('nature', 'tickets')->count(),
+                'colis' => $lignes->where('nature', 'colis')->count(),
+                'bagages' => $lignes->where('nature', 'bagages')->count(),
+                'montant' => (int) $lignes->sum('montant'),
+            ])
+            ->sortByDesc('montant')->values()->all();
     }
 
     /**

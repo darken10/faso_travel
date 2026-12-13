@@ -13,6 +13,7 @@ use App\Models\Finance\Caisse;
 use App\Models\User;
 use App\Models\Ville\Ville;
 use App\Services\Audit\AuditLogger;
+use App\Support\Montant;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -28,7 +29,7 @@ class ColisService
 
     private const BLOCAGE_SECONDES = 900;
 
-    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages, private readonly ColisPieceService $pieces, private readonly ColisTarifService $tarifs) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly ColisMessageService $messages, private readonly ColisPieceService $pieces, private readonly ColisTarifService $tarifs, private readonly ColisGardeService $garde) {}
 
     /**
      * Enregistre un colis déposé au guichet et encaisse son prix dans la caisse de l'agent.
@@ -73,15 +74,7 @@ class ColisService
         $donnees = [...$donnees, ...$this->tarifer($compagnieId, $donnees)];
 
         $colis = DB::transaction(function () use ($agent, $donnees, $compagnieId, $arrivee, $expediteur, $destinataire): Colis {
-            // Verrouillée : la caisse ne doit pas se fermer pendant qu'on y ajoute une somme.
-            $caisse = Caisse::withoutGlobalScopes()
-                ->where('user_id', $agent->id)->where('compagnie_id', $compagnieId)
-                ->where('statut', \App\Enums\StatutCaisse::Ouverte->value)
-                ->latest('opened_at')->lockForUpdate()->first();
-
-            if (! $caisse) {
-                throw new ColisException('Ouvrez votre caisse avant d\'enregistrer un colis.');
-            }
+            $caisse = Caisse::verrouillerOuverte($agent) ?? throw new ColisException('Ouvrez votre caisse avant d\'enregistrer un colis.');
 
             $colis = Colis::create([
                 ...$donnees,
@@ -134,9 +127,12 @@ class ColisService
      * d'identité le remplace : c'est alors la seule preuve de la remise. La compagnie peut
      * aussi exiger la pièce à chaque retrait.
      *
+     * Les frais de garde dus sont encaissés dans la caisse de l'agent qui remet.
+     *
      * @param  array<string, mixed>|null  $piece  champs de {@see ColisPieceService::regles()}
+     * @param  int|null  $gardeAnnoncee  Somme affichée au guichet : elle ne doit pas changer dans le dos de l'agent.
      */
-    public function remettre(Colis $colis, User $agent, string $retirePar, ?string $code = null, ?array $piece = null): Colis
+    public function remettre(Colis $colis, User $agent, string $retirePar, ?string $code = null, ?array $piece = null, ?int $gardeAnnoncee = null): Colis
     {
         $retirePar = trim($retirePar);
         $piece = $this->pieces->nettoyer($piece);
@@ -146,7 +142,7 @@ class ColisService
         }
 
         $colis = $this->avancer($colis, $agent, [StatutColis::Arrive], StatutColis::Retire,
-            function (Colis $colis) use ($agent, $retirePar, $code, $piece, $numero): void {
+            function (Colis $colis) use ($agent, $retirePar, $code, $piece, $numero, $gardeAnnoncee): void {
                 $this->exigerGare($agent, $colis->gare_arrivee_id, 'Ce colis se retire à '.$colis->gareArrivee?->name.'.');
 
                 if (trim((string) $code) !== '') {
@@ -161,11 +157,51 @@ class ColisService
                     $colis->piece()->create($piece);
                 }
 
+                $this->encaisserGarde($colis, $agent, $gardeAnnoncee);
                 $colis->retire_par = $retirePar;
             },
             trim((string) $code) === '' ? 'Remis sur pièce d\'identité, sans code de retrait' : null);
 
         $this->messages->annoncerRetrait($colis);
+
+        return $colis;
+    }
+
+    private function encaisserGarde(Colis $colis, User $agent, ?int $annoncee): void
+    {
+        $due = $this->garde->due($colis)['montant'];
+
+        if ($annoncee !== null && $annoncee !== $due) {
+            throw new ColisException('Les frais de garde ont changé : '.Montant::fcfa($due).' à encaisser. Vérifiez avec le client, puis validez.');
+        }
+        if ($due < 1) {
+            return;
+        }
+
+        $caisse = Caisse::verrouillerOuverte($agent)
+            ?? throw new ColisException('Ce colis a '.Montant::fcfa($due).' de frais de garde. Ouvrez votre caisse pour les encaisser.');
+        $colis->frais_garde = $due;
+        $colis->frais_garde_caisse_id = $caisse->id;
+    }
+
+    /** Un responsable offre la garde. Le colis reste à retirer. */
+    public function offrirGarde(Colis $colis, User $agent, string $motif): Colis
+    {
+        $motif = trim($motif);
+        if ($motif === '') {
+            throw new ColisException('Indiquez pourquoi la garde est offerte.');
+        }
+        $due = 0;
+
+        $colis = $this->avancer($colis, $agent, [StatutColis::Arrive], StatutColis::Arrive, function (Colis $colis) use ($agent, &$due): void {
+            $due = $this->garde->due($colis)['montant'];
+            if ($due < 1) {
+                throw new ColisException('Ce colis n\'a pas de frais de garde.');
+            }
+            $colis->garde_exoneree_par = $agent->id;
+        }, 'Frais de garde offerts : '.$motif);
+
+        $this->audit->log('colis.garde.offrir', $colis, ['frais_garde' => $due], ['frais_garde' => 0], $motif);
 
         return $colis;
     }
@@ -213,6 +249,12 @@ class ColisService
             }
 
             $controle($colis);
+            if ($vers === StatutColis::Arrive && $colis->statut !== StatutColis::Arrive) {
+                $colis->arrive_at = now();
+            }
+            if ($vers === StatutColis::Retire) {
+                $colis->retire_at = now();
+            }
             $colis->statut = $vers;
             $colis->save();
             $this->tracer($colis, $agent, $note);
@@ -228,6 +270,7 @@ class ColisService
             StatutColis::Embarque => 'Ce colis est en route : son arrivée doit d\'abord être scannée.',
             StatutColis::Transit => 'Ce colis attend de repartir vers sa destination.',
             StatutColis::Manquant => 'Ce colis est signalé manquant : il doit d\'abord être scanné.',
+            StatutColis::Perdu => 'Ce colis est déclaré perdu. Un responsable doit d\'abord annuler la déclaration.',
             StatutColis::Arrive => 'Ce colis est déjà arrivé à destination.',
             StatutColis::Retire => 'Ce colis a déjà été remis.',
             StatutColis::Annule => 'Cet envoi est annulé.',

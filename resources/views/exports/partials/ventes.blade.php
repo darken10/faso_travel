@@ -25,5 +25,15 @@
         @if($ventes->isNotEmpty())
             <tr class="total"><td colspan="5">Total des ventes en espèces</td><td class="droite">{{ Montant::fcfa($ventes->sum('montant')) }}</td></tr>
         @endif
+        @foreach($sorties ?? [] as $s)
+            <tr>
+                <td style="white-space: nowrap;">{{ $s['date']?->format('d/m H:i') }}</td>
+                <td>Sortie</td>
+                <td>{{ $s['reference'] }}</td>
+                <td>{{ $s['client'] }}</td>
+                <td>{{ $s['detail'] }}</td>
+                <td class="droite">-{{ Montant::fcfa($s['montant']) }}</td>
+            </tr>
+        @endforeach
     </tbody>
 </table>

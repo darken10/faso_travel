@@ -7,6 +7,7 @@ use App\Exceptions\ColisException;
 use App\Models\Colis\ColisTarif;
 use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
+use App\Services\Colis\ColisClientService;
 use App\Services\Colis\ColisService;
 use App\Services\Colis\ColisTarifService;
 use App\Traits\AutoriseLesActions;
@@ -50,6 +51,40 @@ class ColisEnregistrement extends Component
     public function mount(): void
     {
         $this->gare_depart_id = (string) (Auth::user()->garePrincipale()?->id ?? '');
+    }
+
+    /** Un client déjà venu : son nom et sa pièce se remplissent. Ce que l'agent a déjà saisi reste. */
+    public function updatedExpediteurTelephone(ColisClientService $clients): void
+    {
+        $client = $clients->expediteur(Auth::user(), $this->expediteur_telephone);
+
+        if ($client && trim($this->expediteur_nom) === '') {
+            $this->expediteur_nom = $client['nom'];
+            if ($client['piece_numero'] && trim($this->expediteur_piece_numero) === '') {
+                $this->expediteur_piece_type = $client['piece_type'];
+                $this->expediteur_piece_numero = $client['piece_numero'];
+            }
+        }
+    }
+
+    public function updatedDestinataireTelephone(ColisClientService $clients): void
+    {
+        if (trim($this->destinataire_nom) === '') {
+            $this->destinataire_nom = (string) $clients->nomDestinataire(Auth::user(), $this->destinataire_telephone);
+        }
+    }
+
+    public function choisirDestinataire(int $rang, ColisClientService $clients): void
+    {
+        $choix = $clients->destinatairesHabituels(Auth::user(), $this->expediteur_telephone)->get($rang);
+
+        if ($choix) {
+            $this->destinataire_nom = $choix['nom'];
+            $this->destinataire_telephone = $choix['telephone'];
+            if ((string) $choix['gare_id'] !== $this->gare_depart_id) {
+                $this->gare_arrivee_id = (string) $choix['gare_id'];
+            }
+        }
     }
 
     /** @return array<string, mixed> */
@@ -137,6 +172,7 @@ class ColisEnregistrement extends Component
 
         return view('livewire.compagnie.colis.colis-enregistrement', [
             'tarifs' => $tarifs,
+            'habituels' => app(ColisClientService::class)->destinatairesHabituels(Auth::user(), $this->expediteur_telephone),
             'prix' => $tarif && $valeur > 0 ? $service->prix($tarif, $valeur) : null,
             'auPourcentage' => $tarif && $service->auPourcentage($tarif, $valeur),
             'regle' => $service->regle($compagnieId),

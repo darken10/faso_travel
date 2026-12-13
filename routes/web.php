@@ -215,6 +215,7 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     Route::get('/colis/envois/{envoi}', \App\Livewire\Compagnie\Colis\EnvoiShow::class)->whereNumber('envoi')->name('colis.envoi')->middleware('can.rbac:colis.envoi.view');
     Route::get('/colis/retraits', \App\Livewire\Compagnie\Colis\ColisRetraits::class)->name('colis.retraits')->middleware('can.rbac:colis.envoi.view');
     Route::get('/colis/manquants', \App\Livewire\Compagnie\Colis\ColisManager::class)->name('colis.manquants')->middleware('can.rbac:colis.envoi.view');
+    Route::get('/colis/activite', \App\Livewire\Compagnie\Colis\ColisActivite::class)->name('colis.activite')->middleware('can.rbac:colis.statistique.view');
     Route::get('/colis/tarifs', \App\Livewire\Compagnie\Colis\ColisTarifs::class)->name('colis.tarifs')->middleware('can.rbac:colis.tarif.manage');
     Route::get('/colis/{colis}', \App\Livewire\Compagnie\Colis\ColisShow::class)->whereNumber('colis')->name('colis.show')->middleware('can.rbac:colis.envoi.view');
     // Le ticket porte le code de retrait : seul qui peut enregistrer un colis l'imprime.

@@ -23,6 +23,7 @@ enum CompagnieSettingKey: string
     case CONTACT_EMAIL             = 'contact_email';
     case CONTACT_WHATSAPP          = 'contact_whatsapp';
     case ADRESSE_SIEGE             = 'adresse_siege';
+    case RAPPORT_DESTINATAIRES     = 'rapport_destinataires';
 
     // ── Réservation ─────────────────────────────────────────────────────────
     case RESERVATION_EN_LIGNE      = 'reservation_en_ligne';
@@ -67,6 +68,10 @@ enum CompagnieSettingKey: string
     case COLIS_PIECE_EXPEDITEUR    = 'colis_piece_expediteur';
     case COLIS_PIECE_OBLIGATOIRE   = 'colis_piece_obligatoire';
     case COLIS_PHOTO_PIECE         = 'colis_photo_piece';
+    case COLIS_PIECE_CONSERVATION_JOURS = 'colis_piece_conservation_jours';
+    case COLIS_RELANCE_JOURS       = 'colis_relance_jours';
+    case COLIS_GARDE_JOURS_GRATUITS = 'colis_garde_jours_gratuits';
+    case COLIS_GARDE_PRIX_JOUR     = 'colis_garde_prix_jour';
 
     // ── Notifications ───────────────────────────────────────────────────────
     case NOTIF_SMS_ACTIVE          = 'notif_sms_active';
@@ -172,6 +177,13 @@ enum CompagnieSettingKey: string
                 'Adresse du siège', '',
                 rules: ['max:500'],
                 public: true,
+            ),
+
+            self::RAPPORT_DESTINATAIRES => $this->make(
+                CompagnieSettingType::Text, CompagnieSettingGroup::General,
+                'Destinataires des rapports automatiques', '',
+                help: 'Adresses email séparées par une virgule. Vide : les rapports partent aux comptes de la direction.',
+                rules: ['max:500', 'regex:/^\s*([^\s,;@]+@[^\s,;@]+\.[^\s,;@]+[\s,;]*)*$/'],
             ),
 
             // ── Réservation ──────────────────────────────────────────────────
@@ -371,6 +383,31 @@ enum CompagnieSettingKey: string
                 CompagnieSettingType::Boolean, CompagnieSettingGroup::Colis,
                 'Proposer de photographier la pièce', true,
                 help: 'Affiche un bouton facultatif pour prendre la CNIB en photo, recto et verso. Les photos sont chiffrées.',
+            ),
+
+            self::COLIS_PIECE_CONSERVATION_JOURS => $this->make(
+                CompagnieSettingType::Integer, CompagnieSettingGroup::Colis,
+                'Garder les pièces d\'identité pendant', 90,
+                help: 'Compté depuis la remise. Passé ce délai, les photos et les données de naissance sont effacées ; le type, le numéro et le nom restent comme preuve. 0 : jamais effacées.',
+                rules: ['min:0', 'max:3650'], suffix: 'jours',
+            ),
+            self::COLIS_RELANCE_JOURS => $this->make(
+                CompagnieSettingType::Integer, CompagnieSettingGroup::Colis,
+                'Relancer le client tous les', 3,
+                help: 'Trois relances au plus après l\'arrivée, par les canaux actifs (SMS, WhatsApp). La dernière part aussi à l\'expéditeur. 0 : aucune relance.',
+                rules: ['min:0', 'max:60'], suffix: 'jours',
+            ),
+            self::COLIS_GARDE_JOURS_GRATUITS => $this->make(
+                CompagnieSettingType::Integer, CompagnieSettingGroup::Colis,
+                'Garde gratuite pendant', 7,
+                help: 'Compté depuis l\'arrivée du colis. Ensuite, chaque jour commencé est facturé au retrait.',
+                rules: ['min:0', 'max:365'], suffix: 'jours',
+            ),
+            self::COLIS_GARDE_PRIX_JOUR => $this->make(
+                CompagnieSettingType::Integer, CompagnieSettingGroup::Colis,
+                'Prix de la garde par jour', 0,
+                help: '0 : la garde reste gratuite.',
+                rules: ['min:0', 'max:100000'], suffix: 'F CFA',
             ),
 
             // ── Notifications ────────────────────────────────────────────────

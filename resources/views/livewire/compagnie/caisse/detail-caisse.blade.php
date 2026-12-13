@@ -49,13 +49,14 @@
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <p class="text-xs text-gray-500 mb-1">Total ventes</p>
             <p class="text-xl font-bold text-blue-600">{{ number_format($caisse->totalVentes(), 0, ',', ' ') }} F</p>
-            @if($nbColis = $caisse->nombreColis())
-                <p class="text-xs text-gray-500 mt-1">dont {{ $nbColis }} colis pour {{ number_format($caisse->totalColis(), 0, ',', ' ') }} F</p>
-            @endif
+            @foreach($caisse->totauxParNature() as $nature => $total)
+                <p class="text-xs text-gray-500 mt-1">dont {{ Str::lower($nature) }} : {{ number_format($total, 0, ',', ' ') }} F</p>
+            @endforeach
         </div>
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
             <p class="text-xs text-gray-500 mb-1">Montant attendu</p>
             <p class="text-xl font-bold text-green-600">{{ number_format($caisse->calculerMontantAttendu(), 0, ',', ' ') }} F</p>
+            @if($sorties = $caisse->totalSorties())<p class="text-xs text-gray-500 mt-1">après {{ number_format($sorties, 0, ',', ' ') }} F de dédommagements versés</p>@endif
         </div>
         @if(!$isOpen)
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">

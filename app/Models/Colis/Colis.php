@@ -27,6 +27,7 @@ class Colis extends Model
         'caisse_id', 'user_id', 'colis_tarif_id', 'nature', 'prix_calcule', 'statut', 'expediteur_nom', 'expediteur_telephone',
         'expediteur_piece_type', 'expediteur_piece_numero', 'destinataire_nom', 'destinataire_telephone',
         'description', 'poids', 'valeur_declaree', 'montant', 'code_retrait', 'retire_par',
+        'arrive_at', 'retire_at', 'frais_garde', 'frais_garde_caisse_id', 'garde_exoneree_par',
     ];
 
     /** Qui connaît le code de retrait peut emporter le colis. */
@@ -40,6 +41,9 @@ class Colis extends Model
             'valeur_declaree' => 'integer',
             'montant' => 'integer',
             'prix_calcule' => 'integer',
+            'frais_garde' => 'integer',
+            'arrive_at' => 'datetime',
+            'retire_at' => 'datetime',
             'code_retrait' => 'encrypted',
             'expediteur_piece_type' => TypePiece::class,
             'expediteur_piece_numero' => 'encrypted',
@@ -100,6 +104,17 @@ class Colis extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(ColisMessage::class)->orderBy('id');
+    }
+
+    /** Caisse qui a encaissé la garde : celle de la gare d'arrivée, pas celle du dépôt. */
+    public function gardeCaisse(): BelongsTo
+    {
+        return $this->belongsTo(Caisse::class, 'frais_garde_caisse_id');
+    }
+
+    public function perte(): HasOne
+    {
+        return $this->hasOne(ColisPerte::class);
     }
 
     public function piece(): HasOne

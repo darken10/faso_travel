@@ -10,6 +10,7 @@ enum TypeEdition: string
     case Bordereau = 'bordereau';
     case Recapitulatif = 'recapitulatif';
     case Caisse = 'caisse';
+    case Dedommagement = 'dedommagement';
     case Manifeste = 'manifeste';
     case Rapport = 'rapport';
     case Promos = 'promos';
@@ -22,6 +23,7 @@ enum TypeEdition: string
             self::Bordereau => Editions\EditionBordereau::class,
             self::Recapitulatif => Editions\EditionRecapitulatif::class,
             self::Caisse => Editions\EditionCaisse::class,
+            self::Dedommagement => Editions\EditionDedommagement::class,
             self::Manifeste => Editions\EditionManifeste::class,
             self::Rapport => Editions\EditionRapport::class,
             self::Promos => Editions\EditionPromos::class,

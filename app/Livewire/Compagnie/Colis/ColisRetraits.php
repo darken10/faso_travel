@@ -4,6 +4,7 @@ namespace App\Livewire\Compagnie\Colis;
 
 use App\Enums\StatutColis;
 use App\Models\Colis\Colis;
+use App\Services\Colis\ColisGardeService;
 use App\Services\Colis\ColisMessageService;
 use App\Traits\AutoriseLesActions;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,9 @@ class ColisRetraits extends Component
     private const ESSAIS = 10;
 
     public string $search = '';
+
+    /** Ceux qui attendent depuis le plus longtemps d'abord. */
+    public bool $anciens = false;
 
     public bool $destinataires = true;
 
@@ -104,13 +108,14 @@ class ColisRetraits extends Component
         $nonPrevenus = fn (string $role): int => $this->base()->whereDoesntHave('messages', fn ($q) => $q->where('evenement', 'arrivee')->where('role', $role))->count();
 
         return view('livewire.compagnie.colis.colis-retraits', [
-            'colis' => $this->base()->with(['gareArrivee.ville', 'gareDepart.ville', 'messages', 'evenements'])
+            'colis' => $this->base()->with(['gareArrivee.ville', 'gareDepart.ville', 'messages'])
                 ->when($recherche !== '', fn ($q) => $q->where(fn ($q) => $q->where('code', 'like', '%'.Colis::lireCode($recherche).'%')
                     ->orWhere('destinataire_nom', 'like', "%{$recherche}%")
                     ->when(strlen($chiffres) >= 7, fn ($q) => $q->orWhere('destinataire_telephone', 'like', "%{$chiffres}%"))))
-                ->latest('updated_at')->paginate(20),
+                ->orderBy('arrive_at', $this->anciens ? 'asc' : 'desc')->orderByDesc('id')->paginate(20),
             'total' => $this->base()->count(),
             'aPrevenir' => ['destinataire' => $nonPrevenus('destinataire'), 'expediteur' => $nonPrevenus('expediteur')],
+            'garde' => app(ColisGardeService::class),
             'messagerieActive' => app(ColisMessageService::class)->actif((int) Auth::user()->compagnie_id),
             'peutPrevenir' => Auth::user()->peutOuObserve('colis.envoi.notify'),
         ]);

@@ -19,8 +19,11 @@
 <table class="comptes">
     <tr><td>Fonds de caisse à l'ouverture</td><td class="droite">{{ Montant::fcfa($caisse?->montant_ouverture) }}</td></tr>
     <tr><td>Billets vendus en espèces ({{ $parNature->get('Billet', collect())->count() }})</td><td class="droite">{{ Montant::fcfa($parNature->get('Billet', collect())->sum('montant')) }}</td></tr>
-    @if($parNature->has('Colis'))
-        <tr><td>Colis encaissés ({{ $parNature['Colis']->count() }})</td><td class="droite">{{ Montant::fcfa($parNature['Colis']->sum('montant')) }}</td></tr>
+    @foreach($parNature->except('Billet') as $nature => $lignes)
+        <tr><td>{{ \App\Models\Finance\Caisse::NATURES[$nature] ?? $nature }} ({{ $lignes->count() }})</td><td class="droite">{{ Montant::fcfa($lignes->sum('montant')) }}</td></tr>
+    @endforeach
+    @if($sorties->isNotEmpty())
+        <tr><td>Dédommagements versés ({{ $sorties->count() }})</td><td class="droite negatif">-{{ Montant::fcfa($sorties->sum('montant')) }}</td></tr>
     @endif
     <tr><td>Montant attendu</td><td class="droite gras">{{ Montant::fcfa($attendu) }}</td></tr>
     <tr class="total"><td>Montant déclaré par le guichetier</td><td class="droite">{{ Montant::fcfa($declare) }}</td></tr>

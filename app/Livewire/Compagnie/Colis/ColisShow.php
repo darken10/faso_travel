@@ -2,14 +2,19 @@
 
 namespace App\Livewire\Compagnie\Colis;
 
+use App\Enums\TypePiece;
 use App\Exceptions\ColisException;
 use App\Models\Colis\Colis;
+use App\Models\Finance\Caisse;
+use App\Services\Colis\ColisGardeService;
 use App\Services\Colis\ColisMessageService;
+use App\Services\Colis\ColisPerteService;
 use App\Services\Colis\ColisPieceService;
 use App\Services\Colis\ColisService;
 use App\Traits\AutoriseLesActions;
 use Closure;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -24,6 +29,11 @@ class ColisShow extends Component
     private const PIECE_VIDE = [
         'type' => 'cnib', 'numero' => '', 'nom' => '', 'prenoms' => '', 'date_naissance' => '',
         'lieu_naissance' => '', 'date_delivrance' => '', 'date_expiration' => '',
+    ];
+
+    private const MESSAGES_LITIGE = [
+        'required' => 'Ce champ est obligatoire.', 'min' => 'C\'est trop court.', 'integer' => 'Indiquez un nombre entier.',
+        'dedommagement.min' => 'Ce montant est trop petit.', 'max' => 'Cette valeur est trop grande.',
     ];
 
     #[Locked]
@@ -48,6 +58,19 @@ class ColisShow extends Component
 
     public string $motif = '';
 
+    /** Formulaire ouvert sur un colis manquant ou perdu : perte, retrouve, versement ou garde. */
+    public string $formulaire = '';
+
+    public string $litigeMotif = '';
+
+    public string $dedommagement = '';
+
+    public string $beneficiaire = '';
+
+    public string $beneficiaire_piece_type = 'cnib';
+
+    public string $beneficiaire_piece_numero = '';
+
     public function mount(string $colis): void
     {
         $this->colisId = $this->trouver((int) $colis)->id;
@@ -57,7 +80,8 @@ class ColisShow extends Component
         $this->code_retrait = (string) session('code_retrait', '');
     }
 
-    public function remettre(ColisService $service, ColisPieceService $pieces): void
+    /** `$garde` est la somme affichée sur le bouton : elle a pu changer à minuit. */
+    public function remettre(ColisService $service, ColisPieceService $pieces, int $garde = 0): void
     {
         $numeroExige = $this->sansCode || $pieces->obligatoire((int) Auth::user()->compagnie_id);
 
@@ -85,7 +109,8 @@ class ColisShow extends Component
             $c, Auth::user(), $this->retire_par,
             $this->sansCode ? null : $this->code_retrait,
             $this->piece,
-        ), 'Colis remis.');
+            $garde,
+        ), $garde > 0 ? 'Colis remis, '.number_format($garde, 0, ',', ' ').' F de garde encaissés.' : 'Colis remis.');
 
         if ($remis) {
             $this->enregistrerPhotos($pieces);
@@ -120,6 +145,60 @@ class ColisShow extends Component
 
         if ($this->agir('colis.envoi.cancel', fn (Colis $c) => $service->annuler($c, Auth::user(), $this->motif), 'Envoi annulé. Rendez l\'argent à l\'expéditeur.')) {
             $this->showAnnulation = false;
+        }
+    }
+
+    public function ouvrirFormulaire(string $nom): void
+    {
+        $colis = $this->trouver($this->colisId);
+        $this->resetValidation();
+        $this->reset(['litigeMotif', 'beneficiaire_piece_numero']);
+        $this->formulaire = $nom;
+        $this->dedommagement = (string) ($colis->valeur_declaree ?? '');
+        $this->beneficiaire = (string) $colis->expediteur_nom;
+    }
+
+    public function declarerPerdu(ColisPerteService $pertes): void
+    {
+        $this->validate(['litigeMotif' => 'required|string|min:5|max:500', 'dedommagement' => 'required|integer|min:0|max:100000000'], self::MESSAGES_LITIGE);
+
+        if ($this->agir('colis.litige.manage', fn (Colis $c) => $pertes->declarer($c, Auth::user(), $this->litigeMotif, (int) $this->dedommagement), 'Colis déclaré perdu.')) {
+            $this->formulaire = '';
+        }
+    }
+
+    public function annulerPerte(ColisPerteService $pertes): void
+    {
+        $this->validate(['litigeMotif' => 'required|string|min:5|max:500'], self::MESSAGES_LITIGE);
+
+        if ($this->agir('colis.litige.manage', fn (Colis $c) => $pertes->retablir($c, Auth::user(), $this->litigeMotif), 'Le colis est de nouveau manquant. Scannez-le pour qu\'il reprenne son parcours.')) {
+            $this->formulaire = '';
+        }
+    }
+
+    public function verserDedommagement(ColisPerteService $pertes): void
+    {
+        $this->validate([
+            'beneficiaire' => 'required|string|max:100',
+            'beneficiaire_piece_type' => [Rule::enum(TypePiece::class)],
+            'beneficiaire_piece_numero' => 'required|string|min:4|max:30',
+        ], self::MESSAGES_LITIGE);
+
+        if ($this->agir('colis.litige.pay', function (Colis $c) use ($pertes): Colis {
+            $pertes->payer($c, Auth::user(), $this->beneficiaire, $this->beneficiaire_piece_type, $this->beneficiaire_piece_numero);
+
+            return $c;
+        }, 'Dédommagement versé. Faites signer le reçu au client.')) {
+            $this->formulaire = '';
+        }
+    }
+
+    public function offrirGarde(ColisService $service): void
+    {
+        $this->validate(['litigeMotif' => 'required|string|min:5|max:255'], self::MESSAGES_LITIGE);
+
+        if ($this->agir('colis.litige.manage', fn (Colis $c) => $service->offrirGarde($c, Auth::user(), $this->litigeMotif), 'Garde offerte. Vous pouvez remettre le colis.')) {
+            $this->formulaire = '';
         }
     }
 
@@ -160,7 +239,7 @@ class ColisShow extends Component
 
     public function render()
     {
-        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'gareActuelle', 'envoi.voyageInstance.care', 'tarif', 'user', 'evenements.user', 'evenements.gare', 'messages', 'piece']);
+        $colis = $this->trouver($this->colisId)->load(['gareDepart.ville', 'gareArrivee.ville', 'gareActuelle', 'envoi.voyageInstance.care', 'tarif', 'user', 'evenements.user', 'evenements.gare', 'messages', 'piece', 'perte.decidePar', 'perte.payePar']);
         $pieces = app(ColisPieceService::class);
 
         return view('livewire.compagnie.colis.colis-show', [
@@ -168,6 +247,11 @@ class ColisShow extends Component
             'pieceObligatoire' => $pieces->obligatoire((int) $colis->compagnie_id),
             'photoActive' => $pieces->photoActive((int) $colis->compagnie_id),
             'peutImprimer' => $colis->ticketImprimablePar(Auth::user()),
+            'garde' => app(ColisGardeService::class)->due($colis),
+            'plafond' => app(ColisPerteService::class)->plafond($colis),
+            'peutGererLitige' => Auth::user()->hasPermission('colis.litige.manage', $colis),
+            'peutVerser' => Auth::user()->hasPermission('colis.litige.pay', $colis),
+            'caisseOuverte' => (bool) Caisse::sessionOuverte(),
             'peutRemettre' => Auth::user()->hasPermission('colis.envoi.deliver', $colis),
         ]);
     }

@@ -2,14 +2,10 @@
 
 namespace App\Livewire\Compagnie\Finance;
 
-use App\Enums\StatutPayement;
 use App\Enums\StatutTicket;
-use App\Helper\QueryHelpers;
-use App\Models\Colis\Colis;
-use App\Models\Finance\CategorieDepense;
 use App\Models\Finance\Depense;
-use App\Models\Finance\Recette;
 use App\Models\Ticket\Ticket;
+use App\Services\Finance\RecettesService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -18,7 +14,7 @@ use Livewire\Component;
 #[Layout('layouts.compagnie-panel')]
 class BilanFinancier extends Component
 {
-    public function render()
+    public function render(RecettesService $recettes)
     {
         $compagnieId = Auth::user()->compagnie_id;
 
@@ -28,28 +24,14 @@ class BilanFinancier extends Component
         $chartDepenses = [];
 
         for ($i = 5; $i >= 0; $i--) {
-            $date = now()->subMonths($i);
+            // Depuis le 1er : un 31 moins un mois retomberait sur le même mois.
+            $date = now()->startOfMonth()->subMonths($i);
             $month = $date->month;
             $year = $date->year;
 
             $chartLabels[] = $date->translatedFormat('M Y');
 
-            $ticketRevenue = QueryHelpers::AllPaymentsOfMyCompagnie(StatutPayement::Complete, [StatutTicket::Payer, StatutTicket::Valider])
-                ->whereMonth('created_at', $month)
-                ->whereYear('created_at', $year)
-                ->sum('montant');
-
-            $manualRevenue = Recette::where('compagnie_id', $compagnieId)
-                ->whereMonth('date_recette', $month)
-                ->whereYear('date_recette', $year)
-                ->sum('montant');
-
-            $colisRevenue = Colis::ofCompagnie($compagnieId)->encaisses()
-                ->whereMonth('created_at', $month)
-                ->whereYear('created_at', $year)
-                ->sum('montant');
-
-            $chartRecettes[] = $ticketRevenue + $manualRevenue + $colisRevenue;
+            $chartRecettes[] = $recettes->periode($compagnieId, $date, $date->copy()->endOfMonth())['total'];
 
             $chartDepenses[] = Depense::where('compagnie_id', $compagnieId)
                 ->whereMonth('date_depense', $month)
@@ -68,11 +50,8 @@ class BilanFinancier extends Component
             ->get();
 
         // --- Totals ---
-        $totalTicketRecettes = QueryHelpers::AllPaymentsOfMyCompagnie(StatutPayement::Complete, [StatutTicket::Payer, StatutTicket::Valider])
-            ->sum('montant');
-        $totalManualRecettes = Recette::where('compagnie_id', $compagnieId)->sum('montant');
-        $totalColisRecettes = (int) Colis::ofCompagnie($compagnieId)->encaisses()->sum('montant');
-        $totalRecettes = $totalTicketRecettes + $totalManualRecettes + $totalColisRecettes;
+        $detail = $recettes->periode($compagnieId);
+        $totalRecettes = $detail['total'];
         $totalDepenses = Depense::where('compagnie_id', $compagnieId)->sum('montant');
         $solde = $totalRecettes - $totalDepenses;
 
@@ -84,12 +63,7 @@ class BilanFinancier extends Component
             ->sum('reduction');
 
         // This month
-        $recettesMois = QueryHelpers::AllPaymentsOfMyCompagnie(StatutPayement::Complete, [StatutTicket::Payer, StatutTicket::Valider])
-                ->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('montant')
-            + Recette::where('compagnie_id', $compagnieId)
-                ->whereMonth('date_recette', now()->month)->whereYear('date_recette', now()->year)->sum('montant')
-            + Colis::ofCompagnie($compagnieId)->encaisses()
-                ->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('montant');
+        $recettesMois = end($chartRecettes);
         $depensesMois = Depense::where('compagnie_id', $compagnieId)
             ->whereMonth('date_depense', now()->month)->whereYear('date_depense', now()->year)->sum('montant');
 
@@ -98,8 +72,7 @@ class BilanFinancier extends Component
             'doughnutData',
             'totalRecettes', 'totalDepenses', 'solde',
             'recettesMois', 'depensesMois',
-            'totalTicketRecettes', 'totalManualRecettes', 'totalColisRecettes',
-            'totalReductionsPromo'
+            'detail', 'totalReductionsPromo'
         ));
     }
 }

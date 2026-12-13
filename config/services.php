@@ -45,6 +45,9 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
     ],
 
+    // Adresses de la plateforme en copie de tous les rapports d'activité, séparées par une virgule.
+    'rapports' => ['copie' => env('RAPPORTS_COPIE', '')],
+
     // Nexora transmet les SMS et WhatsApp. Les modèles ne servent que si WhatsApp passe par
     // Meta Cloud API ; avec Evolution ou OpenWA, le texte libre suffit.
     'nexora' => [
@@ -54,6 +57,8 @@ return [
             'colis_arrive_destinataire' => env('NEXORA_MODELE_COLIS_DESTINATAIRE'),
             'colis_arrive_expediteur' => env('NEXORA_MODELE_COLIS_EXPEDITEUR'),
             'colis_retire_expediteur' => env('NEXORA_MODELE_COLIS_RETRAIT'),
+            'colis_relance_destinataire' => env('NEXORA_MODELE_COLIS_RELANCE'),
+            'colis_relance_expediteur' => env('NEXORA_MODELE_COLIS_RELANCE_EXPEDITEUR'),
             'document_transmis' => env('NEXORA_MODELE_DOCUMENT'),
         ],
     ],

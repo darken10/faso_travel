@@ -127,6 +127,9 @@ class PermissionCatalogue
             ['name' => 'embarquement.ticket.markAbsent', 'domaine' => 'embarquement', 'label' => 'Marquer un passager absent', 'scope' => 'compagnie'],
             ['name' => 'embarquement.ticket.block', 'domaine' => 'embarquement', 'label' => 'Bloquer un ticket à l\'embarquement', 'scope' => 'compagnie'],
             ['name' => 'embarquement.bagage.register', 'domaine' => 'embarquement', 'label' => 'Enregistrer un bagage', 'scope' => 'compagnie'],
+            ['name' => 'embarquement.bagage.view', 'domaine' => 'embarquement', 'label' => 'Consulter les bagages des passagers', 'scope' => 'compagnie'],
+            ['name' => 'embarquement.bagage.load', 'domaine' => 'embarquement', 'label' => 'Scanner les bagages au chargement et à l\'arrivée', 'scope' => 'compagnie'],
+            ['name' => 'embarquement.bagage.cancel', 'domaine' => 'embarquement', 'label' => 'Annuler une pesée de bagages', 'scope' => 'compagnie', 'is_sensitive' => true],
             ['name' => 'embarquement.sync.pull', 'domaine' => 'embarquement', 'label' => 'Télécharger les données hors ligne', 'scope' => 'compagnie'],
             ['name' => 'embarquement.sync.push', 'domaine' => 'embarquement', 'label' => 'Remonter les actions hors ligne', 'scope' => 'compagnie'],
             ['name' => 'embarquement.conflit.view', 'domaine' => 'embarquement', 'label' => 'Consulter les conflits d\'embarquement', 'scope' => 'compagnie'],
@@ -158,6 +161,9 @@ class PermissionCatalogue
             ['name' => 'colis.tarif.manage', 'domaine' => 'colis', 'label' => 'Fixer les tarifs des colis', 'scope' => 'compagnie'],
             ['name' => 'colis.envoi.deliver', 'domaine' => 'colis', 'label' => 'Remettre un colis au destinataire', 'scope' => 'compagnie'],
             ['name' => 'colis.envoi.cancel', 'domaine' => 'colis', 'label' => 'Annuler l\'envoi d\'un colis', 'scope' => 'compagnie', 'is_sensitive' => true],
+            ['name' => 'colis.litige.manage', 'domaine' => 'colis', 'label' => 'Déclarer un colis perdu, fixer le dédommagement, offrir la garde', 'scope' => 'compagnie', 'is_sensitive' => true],
+            ['name' => 'colis.litige.pay', 'domaine' => 'colis', 'label' => 'Verser un dédommagement depuis sa caisse', 'scope' => 'compagnie', 'is_sensitive' => true],
+            ['name' => 'colis.statistique.view', 'domaine' => 'colis', 'label' => 'Consulter l\'activité des colis', 'scope' => 'compagnie'],
 
             // ── finance ───────────────────────────────────────────────────────
             ['name' => 'finance.bilan.view', 'domaine' => 'finance', 'label' => 'Consulter le bilan financier', 'scope' => 'compagnie'],

@@ -41,6 +41,26 @@ class Recette extends Model
         });
     }
 
+    /** Versements de caisse : l'argent de ventes déjà comptées, qui entre en comptabilité. */
+    public function scopeVersements(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereIn('recettes.id', self::idsVersements(BordereauVersement::class))
+            ->orWhereIn('recettes.id', self::idsVersements(BordereauRecap::class)));
+    }
+
+    /** Recettes que rien d'autre ne compte : subvention, location, vente annexe. */
+    public function scopeHorsVersements(Builder $query): Builder
+    {
+        return $query->whereNotIn('recettes.id', self::idsVersements(BordereauVersement::class))
+            ->whereNotIn('recettes.id', self::idsVersements(BordereauRecap::class));
+    }
+
+    /** @param class-string<Model> $bordereau */
+    private static function idsVersements(string $bordereau): Builder
+    {
+        return $bordereau::withoutGlobalScopes()->whereNotNull('recette_id')->select('recette_id');
+    }
+
     public function compagnie(): BelongsTo
     {
         return $this->belongsTo(Compagnie::class);

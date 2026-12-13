@@ -11,6 +11,8 @@ enum StatutColis: string
     case Transit = 'transit';
     /** Parti avec un envoi, jamais scanné à l'arrivée. */
     case Manquant = 'manquant';
+    /** Déclaré perdu par un responsable, qui fixe le dédommagement du client. */
+    case Perdu = 'perdu';
     case Arrive = 'arrive';
     case Retire = 'retire';
     case Annule = 'annule';
@@ -22,6 +24,7 @@ enum StatutColis: string
             self::Embarque => 'En route',
             self::Transit => 'À réexpédier',
             self::Manquant => 'Manquant',
+            self::Perdu => 'Perdu',
             self::Arrive => 'À retirer',
             self::Retire => 'Remis',
             self::Annule => 'Annulé',
@@ -34,7 +37,7 @@ enum StatutColis: string
             self::Enregistre => 'gray',
             self::Embarque => 'blue',
             self::Transit => 'purple',
-            self::Manquant, self::Annule => 'red',
+            self::Manquant, self::Perdu, self::Annule => 'red',
             self::Arrive => 'amber',
             self::Retire => 'green',
         };

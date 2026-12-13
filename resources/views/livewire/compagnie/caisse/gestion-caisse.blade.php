@@ -28,17 +28,18 @@
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <p class="text-xs text-gray-500 mb-1">Total ventes</p>
                 <p class="text-2xl font-bold text-blue-600">{{ number_format($stats['total_ventes'] ?? 0, 0, ',', ' ') }} <span class="text-sm font-normal text-gray-400">F</span></p>
+                @foreach($stats['par_nature'] as $nature => $total)
+                    <p class="text-xs text-gray-500 mt-1">dont {{ Str::lower($nature) }} : {{ number_format($total, 0, ',', ' ') }} F</p>
+                @endforeach
             </div>
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <p class="text-xs text-gray-500 mb-1">Montant en caisse</p>
                 <p class="text-2xl font-bold text-green-600">{{ number_format($stats['montant_courant'] ?? 0, 0, ',', ' ') }} <span class="text-sm font-normal text-gray-400">F</span></p>
+                @if($stats['total_sorties'])<p class="text-xs text-gray-500 mt-1">après {{ number_format($stats['total_sorties'], 0, ',', ' ') }} F de dédommagements versés</p>@endif
             </div>
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
                 <p class="text-xs text-gray-500 mb-1">Tickets vendus</p>
                 <p class="text-2xl font-bold text-gray-800">{{ $stats['nombre_tickets'] ?? 0 }}</p>
-                @if($stats['nombre_colis'] ?? 0)
-                    <p class="text-xs text-gray-500 mt-1">et {{ $stats['nombre_colis'] }} colis pour {{ number_format($stats['total_colis'], 0, ',', ' ') }} F</p>
-                @endif
             </div>
         </div>
 

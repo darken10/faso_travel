@@ -3,10 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Editions\EditionRapport;
+use App\Enums\CompagnieSettingKey;
 use App\Enums\UserRole;
 use App\Mail\RapportMail;
 use App\Models\Compagnie\Compagnie;
 use App\Models\User;
+use App\Services\Compagnie\CompagnieSettingService;
 use App\Services\Edition\EditionService;
 use App\Services\Report\ReportService;
 use Carbon\Carbon;
@@ -16,6 +18,13 @@ use Illuminate\Support\Facades\Mail;
 
 class SendReports extends Command
 {
+    private const DIRECTION = ['compagnie_dg', 'compagnie_admin'];
+
+    public function __construct(private readonly CompagnieSettingService $reglages)
+    {
+        parent::__construct();
+    }
+
     protected $signature = 'reports:send {period=daily : daily|weekly|monthly|yearly}';
 
     protected $description = 'Envoie les rapports d\'activité par email aux gérants des compagnies';
@@ -29,20 +38,11 @@ class SendReports extends Command
 
         $sent = 0;
         foreach (Compagnie::query()->get() as $compagnie) {
-            
-            $recipients = User::where('compagnie_id', $compagnie->id)
-                ->whereIn('role', [UserRole::Admin->value, UserRole::CompagnieBosse->value])
-                ->pluck('email')
-                ->filter()
-                ->values()
-                ->all();
-            
-            $recipients = array_merge($recipients, ['zerbo@liptra.net']);
+            $recipients = $this->destinataires($compagnie);
 
             if (empty($recipients)) {
                 continue;
             }
-
 
             try {
                 $modele = new EditionRapport($compagnie, $reports->data($compagnie->id, $start, $end));
@@ -62,6 +62,32 @@ class SendReports extends Command
         $this->info("Terminé : {$sent} rapport(s) envoyé(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Les adresses choisies dans les paramètres ; à défaut, la direction de la compagnie.
+     * La plateforme n'est en copie que si RAPPORTS_COPIE est renseigné sur le serveur.
+     *
+     * @return list<string>
+     */
+    private function destinataires(Compagnie $compagnie): array
+    {
+        $choisis = $this->adresses((string) $this->reglages->get($compagnie->id, CompagnieSettingKey::RAPPORT_DESTINATAIRES));
+
+        if ($choisis === []) {
+            $choisis = User::where('compagnie_id', $compagnie->id)->whereNotNull('email')->with('roles')->get()
+                ->filter(fn (User $u): bool => ! $u->estSuspendu()
+                    && ($u->role === UserRole::CompagnieBosse || $u->role === UserRole::Admin || $u->roles->whereIn('name', self::DIRECTION)->isNotEmpty()))
+                ->pluck('email')->all();
+        }
+
+        return $choisis === [] ? [] : array_values(array_unique([...$choisis, ...$this->adresses((string) config('services.rapports.copie'))]));
+    }
+
+    /** @return list<string> */
+    private function adresses(string $texte): array
+    {
+        return array_values(array_filter(preg_split('/[\s,;]+/', $texte), fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) !== false));
     }
 
     /** @return array{0: Carbon, 1: Carbon, 2: string, 3: string} */

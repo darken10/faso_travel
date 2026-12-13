@@ -29,6 +29,10 @@
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+        <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 text-sm">
+            <span class="text-gray-600">{{ $total }} colis à retirer</span>
+            <label class="inline-flex items-center gap-2 text-gray-700"><input type="checkbox" wire:model.live="anciens" class="rounded border-gray-300 text-blue-600"> Les plus anciens d'abord</label>
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 border-b border-gray-200"><tr>
@@ -40,9 +44,14 @@
                         <tr wire:key="retrait-{{ $c->id }}" class="hover:bg-gray-50">
                             <td class="px-4 py-3"><a href="{{ route('panel.compagnie.colis.show', $c) }}" class="font-semibold text-blue-600 hover:text-blue-800">{{ $c->codeLisible() }}</a><div class="text-xs text-gray-500">{{ Str::limit($c->description, 50) }}</div></td>
                             <td class="px-4 py-3 text-gray-800">{{ $c->destinataire_nom }}<div class="text-xs text-gray-500 whitespace-nowrap">{{ Telephone::afficher($c->destinataire_telephone) }}</div></td>
-                            <td class="px-4 py-3 text-gray-700 whitespace-nowrap">{{ $c->evenements->last(fn ($e) => $e->statut === \App\Enums\StatutColis::Arrive)?->created_at?->format('d/m/Y H:i') }}</td>
+                            <td class="px-4 py-3 text-gray-700 whitespace-nowrap">{{ $c->arrive_at?->format('d/m/Y H:i') }}
+                                @php $jours = (int) $c->arrive_at?->copy()->startOfDay()->diffInDays(today()); $due = $garde->due($c)['montant']; @endphp
+                                @if($jours > 0)<div class="text-xs {{ $jours >= 7 ? 'text-amber-700 font-medium' : 'text-gray-500' }}">attend depuis {{ $jours }} jour{{ $jours > 1 ? 's' : '' }}</div>@endif
+                                @if($due > 0)<div class="text-xs text-gray-700">{{ number_format($due, 0, ',', ' ') }} F de garde</div>@endif
+                            </td>
                             <td class="px-4 py-3">
                                 <x-panel.badge size="xs" :color="$echec ? 'red' : ($prevenu('destinataire') ? 'green' : 'gray')">{{ $echec ? 'Échec d\'envoi' : match(true) { $prevenu('destinataire') && $prevenu('expediteur') => 'Les deux prévenus', $prevenu('destinataire') => 'Destinataire prévenu', $prevenu('expediteur') => 'Expéditeur prévenu', default => 'Pas encore prévenu' } }}</x-panel.badge>
+                                @if($relance = $c->messages->filter->estRelance()->sortBy('evenement')->last())<div class="text-xs text-gray-500 mt-1">{{ Str::ucfirst($relance->evenementLisible()) }} le {{ $relance->created_at->format('d/m') }}</div>@endif
                             </td>
                             <td class="px-4 py-3 text-right"><a href="{{ route('panel.compagnie.colis.show', $c) }}" class="text-sm font-semibold text-blue-600 hover:text-blue-800">Remettre</a></td>
                         </tr>

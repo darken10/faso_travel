@@ -58,3 +58,17 @@ Schedule::command('notifications:alertes-voyage')
 Schedule::command('colis:envoyer-messages')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// Colis arrivés et pas retirés : relance le client, à une heure où il peut lire ses messages.
+Schedule::command('colis:relancer')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();
+
+// Pièces d'identité relevées au retrait : efface photos et naissance passé le délai de la compagnie.
+Schedule::command('colis:effacer-pieces')
+    ->dailyAt('03:00')
+    ->withoutOverlapping();
+
+// Réponses gardées pour les scans faits sans réseau par l'application agent.
+Schedule::command('model:prune', ['--model' => [\App\Models\ScanHorsLigne::class]])
+    ->dailyAt('03:30');

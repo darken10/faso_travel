@@ -72,6 +72,9 @@ class EditionRecapitulatif extends ModeleEdition
             'ventes' => $this->recap->lignes->mapWithKeys(
                 fn ($ligne): array => [$ligne->bordereau_id => $ligne->bordereau->caisse->lignesVentes()]
             ),
+            'sorties' => $this->recap->lignes->mapWithKeys(
+                fn ($ligne): array => [$ligne->bordereau_id => $ligne->bordereau->caisse->lignesSorties()]
+            ),
         ];
     }
 

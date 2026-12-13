@@ -7,11 +7,13 @@ use App\Enums\StatutColis;
 use App\Enums\TypePiece;
 use App\Exceptions\ColisException;
 use App\Models\Colis\Colis;
+use App\Models\Colis\ColisPiece;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Compagnie\CompagnieSettingService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -26,6 +28,8 @@ class ColisPieceService
     private const DISQUE = 'local';
 
     public const FACES = ['recto', 'verso'];
+
+    private const EPHEMERES = ['photo_recto', 'photo_verso', 'date_naissance', 'lieu_naissance', 'date_delivrance', 'date_expiration'];
 
     /** L'agent peut compléter les photos peu après la remise, si le réseau a manqué. */
     private const DELAI_PHOTO_HEURES = 24;
@@ -117,6 +121,48 @@ class ColisPieceService
 
         $piece->save();
         $this->audit->log('colis.piece.photographier', $colis, [], ['faces' => array_keys($fichiers), 'agent_id' => $agent->id]);
+    }
+
+    /**
+     * Efface ce qui n'a plus à être gardé : photos, naissance et dates de la pièce. Le type, le
+     * numéro et le nom restent, ils prouvent à qui le colis a été remis.
+     *
+     * @return int Nombre de pièces allégées.
+     */
+    public function effacerAnciennes(): int
+    {
+        $effacees = 0;
+
+        foreach (Colis::whereHas('piece')->distinct()->pluck('compagnie_id') as $compagnieId) {
+            $jours = (int) $this->parametres->get((int) $compagnieId, CompagnieSettingKey::COLIS_PIECE_CONSERVATION_JOURS);
+            if ($jours < 1) {
+                continue;
+            }
+
+            ColisPiece::whereHas('colis', fn ($q) => $q->ofCompagnie((int) $compagnieId)->where('retire_at', '<', now()->subDays($jours)))
+                ->where(function ($q): void {
+                    foreach (self::EPHEMERES as $champ) {
+                        $q->orWhereNotNull($champ);
+                    }
+                })
+                ->with('colis')
+                ->chunkById(100, function ($pieces) use (&$effacees): void {
+                    foreach ($pieces as $piece) {
+                        $photos = array_values(array_filter([$piece->photo_recto, $piece->photo_verso]));
+                        // Le fichier d'abord : s'il résiste, la fiche garde son chemin et on réessaie demain.
+                        if ($photos !== [] && ! Storage::disk(self::DISQUE)->delete($photos)) {
+                            Log::warning("[colis {$piece->colis_id}] photo de pièce non effacée.");
+
+                            continue;
+                        }
+                        $piece->update(array_fill_keys(self::EPHEMERES, null));
+                        $this->audit->log('colis.piece.effacer', $piece->colis, [], ['photos' => count($photos)]);
+                        $effacees++;
+                    }
+                });
+        }
+
+        return $effacees;
     }
 
     /** Contenu de la photo. Chaque consultation laisse une trace. */

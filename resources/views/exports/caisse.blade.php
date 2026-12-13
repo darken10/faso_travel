@@ -13,9 +13,10 @@
     <table class="comptes">
         <tr><td>Fonds de caisse à l'ouverture</td><td class="droite">{{ Montant::fcfa($caisse->montant_ouverture) }}</td></tr>
         @foreach($ventes->groupBy('nature') as $nature => $lignes)
-            <tr><td>{{ $nature === 'Billet' ? 'Billets vendus en espèces' : 'Colis encaissés' }} ({{ $lignes->count() }})</td><td class="droite">{{ Montant::fcfa($lignes->sum('montant')) }}</td></tr>
+            <tr><td>{{ \App\Models\Finance\Caisse::NATURES[$nature] ?? $nature }} ({{ $lignes->count() }})</td><td class="droite">{{ Montant::fcfa($lignes->sum('montant')) }}</td></tr>
         @endforeach
-        <tr class="total"><td>Montant attendu</td><td class="droite">{{ Montant::fcfa($caisse->montant_ouverture + $ventes->sum('montant')) }}</td></tr>
+        @if($sorties->isNotEmpty())<tr><td>Dédommagements versés ({{ $sorties->count() }})</td><td class="droite negatif">-{{ Montant::fcfa($sorties->sum('montant')) }}</td></tr>@endif
+        <tr class="total"><td>Montant attendu</td><td class="droite">{{ Montant::fcfa($caisse->montant_ouverture + $ventes->sum('montant') - $sorties->sum('montant')) }}</td></tr>
         @if($caisse->montant_fermeture !== null)
             <tr><td>Montant compté à la clôture</td><td class="droite gras">{{ Montant::fcfa($caisse->montant_fermeture) }}</td></tr>
             <tr><td>Écart</td><td class="droite {{ $ecart < 0 ? 'negatif' : '' }}">{{ Montant::ecart($ecart) }}</td></tr>

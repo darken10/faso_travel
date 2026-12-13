@@ -57,13 +57,14 @@ class EditionCaisse extends ModeleEdition
             'Clôture' => $c->closed_at?->format('d/m/Y à H:i') ?? 'En cours',
             'Fonds de caisse' => Montant::fcfa($c->montant_ouverture),
             'Ventes en espèces' => Montant::fcfa($c->totalVentes()),
+            'Argent sorti' => $c->totalSorties() ? Montant::fcfa($c->totalSorties()) : null,
             'Montant compté' => $c->montant_fermeture === null ? null : Montant::fcfa($c->montant_fermeture),
         ]);
     }
 
     public function donnees(): array
     {
-        return ['caisse' => $this->caisse, 'ventes' => $this->caisse->lignesVentes()];
+        return ['caisse' => $this->caisse, 'ventes' => $this->caisse->lignesVentes(), 'sorties' => $this->caisse->lignesSorties()];
     }
 
     public function vue(): string

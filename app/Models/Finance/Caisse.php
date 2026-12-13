@@ -4,7 +4,9 @@ namespace App\Models\Finance;
 
 use App\Enums\StatutCaisse;
 use App\Enums\StatutPayement;
+use App\Models\Bagage\Bagage;
 use App\Models\Colis\Colis;
+use App\Models\Colis\ColisPerte;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Ticket\Ticket;
 use App\Models\User;
@@ -19,6 +21,12 @@ use Illuminate\Support\Facades\Auth;
 
 class Caisse extends Model
 {
+    /** Natures de `lignesVentes()`, telles qu'écrites sur les documents. */
+    public const NATURES = [
+        'Billet' => 'Billets vendus en espèces', 'Colis' => 'Colis encaissés',
+        'Garde' => 'Frais de garde de colis', 'Bagage' => 'Suppléments bagages',
+    ];
+
     protected $fillable = [
         'user_id',
         'compagnie_id',
@@ -74,6 +82,23 @@ class Caisse extends Model
         return $this->hasMany(Colis::class);
     }
 
+    /** Colis dont la garde a été payée ici, au moment du retrait. */
+    public function colisGardes(): HasMany
+    {
+        return $this->hasMany(Colis::class, 'frais_garde_caisse_id')->where('frais_garde', '>', 0);
+    }
+
+    public function bagages(): HasMany
+    {
+        return $this->hasMany(Bagage::class)->encaisses();
+    }
+
+    /** Dédommagements versés depuis cette caisse. */
+    public function dedommagements(): HasMany
+    {
+        return $this->hasMany(ColisPerte::class);
+    }
+
     public function bordereauVersement(): HasOne
     {
         return $this->hasOne(BordereauVersement::class);
@@ -84,7 +109,7 @@ class Caisse extends Model
         return $this->statut === StatutCaisse::Ouverte;
     }
 
-    /** Espèces encaissées pendant la session : billets et colis. */
+    /** Espèces encaissées pendant la session : billets, colis, garde et bagages. */
     public function totalVentes(): int
     {
         return $this->totalEspeces();
@@ -96,10 +121,32 @@ class Caisse extends Model
         return (int) $this->colis()->encaisses()->sum('montant');
     }
 
+    public function totalGardes(): int
+    {
+        return (int) $this->colisGardes()->sum('frais_garde');
+    }
+
+    public function totalBagages(): int
+    {
+        return (int) $this->bagages()->sum('montant');
+    }
+
+    /** @return array<string, int> Ventes autres que les billets, sans les natures à zéro. */
+    public function totauxParNature(): array
+    {
+        return array_filter(['Colis' => $this->totalColis(), 'Garde de colis' => $this->totalGardes(), 'Bagages' => $this->totalBagages()]);
+    }
+
+    /** Argent sorti de la caisse pendant la session. */
+    public function totalSorties(): int
+    {
+        return (int) $this->dedommagements()->sum('montant');
+    }
+
     /** Montant effectivement détenu par l'agent, hors paiements électroniques. */
     public function totalEspeces(): int
     {
-        return $this->totalColis() + (int) $this->tickets()
+        return $this->totalColis() + $this->totalGardes() + $this->totalBagages() + (int) $this->tickets()
             ->whereHas('payements', fn ($q) => $q
                 ->where('statut', StatutPayement::Complete->value)
                 ->where('moyen_payment', \App\Enums\MoyenPayment::ESPECE->value))
@@ -148,7 +195,44 @@ class Caisse extends Model
                 'montant' => (int) $c->montant,
             ]);
 
-        return $billets->toBase()->concat($colis)->sortBy('date')->values();
+        $gardes = $this->colisGardes()->with('gareArrivee')->get()
+            ->map(fn (Colis $c): array => [
+                'date' => $c->retire_at,
+                'nature' => 'Garde',
+                'reference' => $c->codeLisible(),
+                'client' => (string) $c->retire_par,
+                'detail' => 'Colis gardé à '.$c->gareArrivee?->name,
+                'montant' => (int) $c->frais_garde,
+            ]);
+
+        $bagages = $this->bagages()->with(['ticket.user', 'ticket.autre_personne'])->get()
+            ->map(fn (Bagage $b): array => [
+                'date' => $b->created_at,
+                'nature' => 'Bagage',
+                'reference' => $b->numero(),
+                'client' => $b->passager(),
+                'detail' => 'Ticket '.$b->ticket?->numero_ticket.', '.str_replace('.', ',', (string) $b->poids_facture).' kg en plus',
+                'montant' => (int) $b->montant,
+            ]);
+
+        return $billets->toBase()->concat($colis)->concat($gardes)->concat($bagages)->sortBy('date')->values();
+    }
+
+    /**
+     * Détail de l'argent sorti. La somme des lignes est égale à `totalSorties()`.
+     *
+     * @return Collection<int, array{date: ?Carbon, reference: string, client: string, detail: string, montant: int}>
+     */
+    public function lignesSorties(): Collection
+    {
+        return $this->dedommagements()->with('colis')->get()->toBase()
+            ->map(fn (ColisPerte $p): array => [
+                'date' => $p->paye_at,
+                'reference' => $p->numero(),
+                'client' => (string) $p->beneficiaire,
+                'detail' => 'Dédommagement du colis '.$p->colis?->codeLisible(),
+                'montant' => (int) $p->montant,
+            ])->sortBy('date')->values();
     }
 
     /**
@@ -165,11 +249,11 @@ class Caisse extends Model
     }
 
     /**
-     * Get the expected closing amount (opening + sales).
+     * Ce que la caisse doit contenir : le fonds, plus les ventes, moins l'argent sorti.
      */
     public function calculerMontantAttendu(): int
     {
-        return $this->montant_ouverture + $this->totalVentes();
+        return $this->montant_ouverture + $this->totalVentes() - $this->totalSorties();
     }
 
     /**
@@ -181,6 +265,18 @@ class Caisse extends Model
             return null;
         }
         return $this->montant_fermeture - $this->calculerMontantAttendu();
+    }
+
+    /**
+     * Caisse ouverte d'un agent, verrouillée : elle ne doit pas se fermer pendant qu'on y ajoute
+     * ou qu'on en retire une somme. À appeler dans une transaction.
+     */
+    public static function verrouillerOuverte(User $agent): ?self
+    {
+        return static::withoutGlobalScopes()
+            ->where('user_id', $agent->id)->where('compagnie_id', $agent->compagnie_id)
+            ->where('statut', StatutCaisse::Ouverte->value)
+            ->latest('opened_at')->lockForUpdate()->first();
     }
 
     /**
