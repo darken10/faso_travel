@@ -24,6 +24,7 @@ class RbacGaresManquantes extends Command
     private const ROLES_DE_TERRAIN = [
         'chef_gare',
         'guichetier',
+        'guichetier_colis',
         'agent_embarquement',
         'bagagiste',
     ];

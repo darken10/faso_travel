@@ -3,12 +3,12 @@
 namespace App\Rbac;
 
 /**
- * Les dix-neuf rôles gabarits du § 4 de ROLES_ET_PERMISSIONS.md, avec leurs permissions
+ * Les vingt rôles gabarits du § 4 de ROLES_ET_PERMISSIONS.md, avec leurs permissions
  * et la portée de chacune.
  *
  * Lecture des symboles des matrices du § 5 :
  *   `●` → portée `all` pour un rôle plateforme, `compagnie` pour un rôle compagnie ;
- *   `◐` → `gare` pour les rôles de terrain (chef de gare, guichetier, agent, bagagiste),
+ *   `◐` → `gare` pour les rôles de terrain (chef de gare, guichetiers, agent, bagagiste),
  *          `own` pour le chauffeur et pour les actions limitées à ses propres ventes,
  *          `compagnie` pour les rôles de siège, dont le `◐` encode une restriction métier
  *          (plafond de montant, type de document, règle des quatre yeux) appliquée par les
@@ -466,6 +466,9 @@ class RoleGabarits
                 'rang' => 50,
                 'description' => 'Responsable d\'une agence : ventes, caisses, embarquement et personnel de sa gare.',
                 'permissions' => [
+                    'caisse.bordereau.emit' => 'own',
+                    'caisse.bordereau.export' => 'own',
+                    'caisse.bordereau.view' => 'own',
                     'caisse.ecart.justify' => 'compagnie',
                     'caisse.ecart.validate' => 'gare',
                     'caisse.historique.export' => 'gare',
@@ -601,12 +604,50 @@ class RoleGabarits
                 ],
             ],
             [
+                'name' => 'guichetier_colis',
+                'label' => 'Guichetier colis',
+                'scope' => 'compagnie',
+                'rang' => 20,
+                'description' => 'Tient le guichet colis : caisse, dépôt, remise, bagages et bordereau de versement. Ne vend pas de billets.',
+                'permissions' => [
+                    'caisse.bordereau.emit' => 'own',
+                    'caisse.bordereau.export' => 'own',
+                    'caisse.bordereau.view' => 'own',
+                    'caisse.ecart.justify' => 'compagnie',
+                    'caisse.historique.view' => 'own',
+                    'caisse.session.close' => 'own',
+                    'caisse.session.open' => 'compagnie',
+                    'caisse.session.view.own' => 'own',
+                    'colis.envoi.cancel' => 'own',
+                    'colis.envoi.deliver' => 'gare',
+                    'colis.envoi.notify' => 'gare',
+                    'colis.envoi.register' => 'compagnie',
+                    'colis.envoi.view' => 'gare',
+                    'colis.litige.pay' => 'gare',
+                    'compagnie.dashboard.view' => 'gare',
+                    'compagnie.profil.view' => 'compagnie',
+                    'contenu.article.view' => 'compagnie',
+                    'embarquement.bagage.cancel' => 'own',
+                    'embarquement.bagage.register' => 'gare',
+                    'embarquement.bagage.view' => 'gare',
+                    'reseau.gare.view' => 'compagnie',
+                    'reseau.vehicule.view' => 'compagnie',
+                    'voyage.instance.view' => 'gare',
+                    'voyage.trajet.view' => 'compagnie',
+                    'voyage.voyage.view' => 'gare',
+                ],
+            ],
+            [
                 'name' => 'chef_caisse',
                 'label' => 'Chef de Caisse',
                 'scope' => 'compagnie',
                 'rang' => 60,
-                'description' => 'Consolidation des caisses, validation des écarts, versements en banque.',
+                'description' => 'Compte les versements des guichetiers et les transmet, valide les écarts de caisse.',
                 'permissions' => [
+                    'caisse.bordereau.collect' => 'compagnie',
+                    'caisse.bordereau.export' => 'compagnie',
+                    'caisse.bordereau.transfer' => 'compagnie',
+                    'caisse.bordereau.view' => 'compagnie',
                     'caisse.ecart.justify' => 'compagnie',
                     'caisse.ecart.validate' => 'compagnie',
                     'caisse.historique.export' => 'compagnie',

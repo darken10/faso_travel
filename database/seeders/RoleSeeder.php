@@ -11,7 +11,7 @@ use Illuminate\Database\Seeder;
 class RoleSeeder extends Seeder
 {
     /**
-     * Crée les dix-neuf rôles gabarits et leurs permissions.
+     * Crée les vingt rôles gabarits et leurs permissions.
      *
      * Les anciens rôles (`user`, `admin`, et les six valeurs de `CompanyRole`) sont
      * conservés : ils portent encore les affectations en base. Leur retrait n'aura lieu

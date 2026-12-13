@@ -150,7 +150,8 @@ class PermissionCatalogue
             ['name' => 'caisse.bordereau.view', 'domaine' => 'caisse', 'label' => 'Consulter les bordereaux de versement', 'scope' => 'compagnie'],
             ['name' => 'caisse.bordereau.export', 'domaine' => 'caisse', 'label' => 'Imprimer un bordereau de versement', 'scope' => 'compagnie'],
             ['name' => 'caisse.bordereau.receive', 'domaine' => 'caisse', 'label' => 'Prendre en charge un versement de caisse', 'scope' => 'compagnie', 'is_sensitive' => true],
-            ['name' => 'caisse.bordereau.transfer', 'domaine' => 'caisse', 'label' => 'Transmettre un versement à la comptabilité', 'scope' => 'compagnie', 'is_sensitive' => true],
+            ['name' => 'caisse.bordereau.collect', 'domaine' => 'caisse', 'label' => 'Compter les versements des guichetiers, comme chef de caisse', 'scope' => 'compagnie', 'is_sensitive' => true],
+            ['name' => 'caisse.bordereau.transfer', 'domaine' => 'caisse', 'label' => 'Transmettre les versements comptés', 'scope' => 'compagnie', 'is_sensitive' => true],
             ['name' => 'caisse.bordereau.account', 'domaine' => 'caisse', 'label' => 'Comptabiliser un versement de caisse', 'scope' => 'compagnie', 'is_sensitive' => true],
 
             // ── colis ─────────────────────────────────────────────────────────

@@ -151,10 +151,11 @@
                         <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                             <p class="font-semibold">{{ number_format($garde['montant'], 0, ',', ' ') }} F de garde à encaisser</p>
                             <p>{{ $garde['jours'] }} jour{{ $garde['jours'] > 1 ? 's' : '' }} à {{ number_format($garde['prix_jour'], 0, ',', ' ') }} F, arrivé le {{ $colis->arrive_at->format('d/m/Y') }}.</p>
-                            @unless($caisseOuverte)<p class="mt-1"><a href="{{ route('panel.compagnie.caisse') }}" class="font-semibold underline">Ouvrez votre caisse</a> pour l'encaisser.</p>@endunless
+                            @if(! $caisseOuverte && ! $caisseRequise)<p class="mt-1">Cette somme s'encaisse dans une caisse ouverte, au guichet.</p>@endif
                         </div>
                     @endif
-                    <button type="submit" wire:loading.attr="disabled" wire:target="remettre,photo_recto,photo_verso" @disabled($garde['montant'] > 0 && ! $caisseOuverte) class="{{ $bouton }}">{{ $garde['montant'] > 0 ? 'Encaisser '.number_format($garde['montant'], 0, ',', ' ').' F et remettre' : 'Remettre le colis' }}</button>
+                    @if($caisseRequise)<p class="text-sm text-amber-800"><a href="{{ route('panel.compagnie.caisse') }}" class="font-semibold underline">Ouvrez votre caisse</a> pour remettre ce colis : la remise figure sur votre bordereau.</p>@endif
+                    <button type="submit" wire:loading.attr="disabled" wire:target="remettre,photo_recto,photo_verso" @disabled($caisseRequise || ($garde['montant'] > 0 && ! $caisseOuverte)) class="{{ $bouton }}">{{ $garde['montant'] > 0 ? 'Encaisser '.number_format($garde['montant'], 0, ',', ' ').' F et remettre' : 'Remettre le colis' }}</button>
                 </form>
                 @if($garde['montant'] > 0 && $peutGererLitige)
                     <x-colis.litige nom="garde" :ouvert="$formulaire" action="offrirGarde" libelle="Offrir la garde" valider="Offrir la garde" question="Pourquoi la garde est-elle offerte ?"/>

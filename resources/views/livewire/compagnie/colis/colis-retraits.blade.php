@@ -2,6 +2,8 @@
 <div>
     <x-colis.titre titre="Colis à retirer" texte="Prévenez les clients en une fois après le pointage, puis remettez chaque colis contre son code de retrait."/>
 
+    <x-caisse.barre/>
+
     <div class="grid lg:grid-cols-2 gap-6 mb-6">
         <form wire:submit="chercher" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
             <label for="recherche" class="block text-sm font-semibold text-gray-800 mb-2">Un client est au guichet</label>

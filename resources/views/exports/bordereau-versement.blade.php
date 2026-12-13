@@ -6,7 +6,7 @@
         <div class="rejet"><strong>Rejeté le {{ $bordereau->rejected_at?->format('d/m/Y à H:i') }} par {{ $bordereau->rejeteur?->name }}.</strong> {{ $bordereau->motif_rejet }}</div>
     @endif
 
-    <p class="note">Versement à remettre {{ \App\Enums\CircuitVersement::a($bordereau->circuit->premier()) }}, espèces jointes.</p>
+    <p class="note"><strong>Destinataire du versement :</strong> {{ ucfirst($bordereau->circuit->premier()) }}</p>
     @include('exports.partials.bordereau-corps')
 
     @if($lettres = Montant::enLettres($bordereau->montant_recu ?? $bordereau->montant_declare))

@@ -6,8 +6,7 @@
         <div>
             <h1 class="text-xl font-semibold text-gray-800">Détail de la caisse</h1>
             <p class="text-sm text-gray-500">
-                {{ $caisse->opened_at?->format('d/m/Y à H:i') }}
-                @if($caisse->closed_at) — Fermée le {{ $caisse->closed_at?->format('d/m/Y à H:i') }} @endif
+                {{ $caisse->user?->name }}, {{ $caisse->nomGare() }}. Ouverte le {{ $caisse->opened_at?->format('d/m/Y à H:i') }}{{ $caisse->closed_at ? ', fermée le '.$caisse->closed_at->format('d/m/Y à H:i') : '' }}
             </p>
         </div>
         @php $isOpen = $caisse->isOuverte(); @endphp
@@ -27,6 +26,14 @@
             <x-panel.badge :color="$isOpen ? 'green' : 'gray'" size="xs">{{ $isOpen ? 'Ouverte' : 'Fermée' }}</x-panel.badge>
         </div>
     </div>
+
+    @php $peutEmettre = ! $isOpen && ! $caisse->bordereauVersement && auth()->user()->peutOuObserve('caisse.bordereau.emit', $caisse); @endphp
+    @if($peutEmettre && ! $demanderMotif)
+        <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm text-blue-900">
+            <p class="font-semibold">{{ session('caisse-fermee') ? 'Caisse fermée.' : 'Cette caisse n\'est pas encore versée.' }} Il reste à remettre {{ \App\Support\Montant::fcfa($caisse->montant_fermeture) }}.</p>
+            <p>Émettez le bordereau, imprimez-le et présentez-le avec les espèces. Vérifiez d'abord les opérations ci-dessous.</p>
+        </div>
+    @endif
 
     @if($demanderMotif)
         <form wire:submit="emettreBordereau" class="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-3">
@@ -75,7 +82,10 @@
         @endif
     </div>
 
-    {{-- Tickets table --}}
+    @include('livewire.compagnie.caisse.detail-colis')
+
+    {{-- Billets --}}
+    @if($tickets->total() > 0 || $activite['operations']->isEmpty())
     <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
         <div class="px-4 py-3 border-b border-gray-100">
             <h3 class="text-sm font-semibold text-gray-700">Tickets de cette session</h3>
@@ -124,4 +134,5 @@
             <div class="px-4 py-3 border-t border-gray-100">{{ $tickets->links() }}</div>
         @endif
     </div>
+    @endif
 </div>

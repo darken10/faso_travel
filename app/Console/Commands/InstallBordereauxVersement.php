@@ -31,6 +31,7 @@ class InstallBordereauxVersement extends Command
         'caisse.bordereau.view',
         'caisse.bordereau.export',
         'caisse.bordereau.receive',
+        'caisse.bordereau.collect',
         'caisse.bordereau.transfer',
         'caisse.bordereau.account',
     ];
@@ -114,7 +115,7 @@ class InstallBordereauxVersement extends Command
     private function afficherPlan(array $permissionsManquantes, bool $roleDsfExiste): void
     {
         if ($permissionsManquantes === []) {
-            $this->line('Les 6 permissions de bordereau existent déjà.');
+            $this->line('Les 7 permissions de bordereau existent déjà.');
         } else {
             $this->line(count($permissionsManquantes).' permission(s) de bordereau à créer : '.implode(', ', $permissionsManquantes));
         }

@@ -38,8 +38,12 @@
                 @if($stats['total_sorties'])<p class="text-xs text-gray-500 mt-1">après {{ number_format($stats['total_sorties'], 0, ',', ' ') }} F de dédommagements versés</p>@endif
             </div>
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
-                <p class="text-xs text-gray-500 mb-1">Tickets vendus</p>
-                <p class="text-2xl font-bold text-gray-800">{{ $stats['nombre_tickets'] ?? 0 }}</p>
+                <p class="text-xs text-gray-500 mb-1">Opérations</p>
+                <dl class="text-sm text-gray-700 space-y-0.5">
+                    @foreach(['Billets vendus' => $stats['nombre_tickets'], 'Colis déposés' => $stats['colis']['enregistre'] ?? 0, 'Colis remis' => $stats['colis']['retire'] ?? 0] as $libelle => $nombre)
+                        <div class="flex justify-between gap-3"><dt>{{ $libelle }}</dt><dd class="font-semibold text-gray-900">{{ $nombre }}</dd></div>
+                    @endforeach
+                </dl>
             </div>
         </div>
 
@@ -62,8 +66,18 @@
                         {{ $caisse->note_ouverture }}
                     </div>
                 @endif
+                <div class="grid sm:grid-cols-2 gap-2">
+                    @foreach([
+                        ['guichet.ticket.sell', 'panel.compagnie.vente-ticket', 'Vendre un billet'],
+                        ['colis.envoi.register', 'panel.compagnie.colis.enregistrer', 'Enregistrer un colis'],
+                        ['colis.envoi.deliver', 'panel.compagnie.colis.retraits', 'Remettre un colis'],
+                        ['embarquement.bagage.register', 'panel.compagnie.bagages.enregistrer', 'Enregistrer des bagages'],
+                    ] as [$droit, $route, $libelle])
+                        @if(auth()->user()->peutOuObserve($droit))<a href="{{ route($route) }}" class="px-3 py-2.5 text-center text-sm font-medium text-gray-800 border border-gray-200 rounded-lg hover:bg-gray-50">{{ $libelle }}</a>@endif
+                    @endforeach
+                </div>
                 <a href="{{ route('panel.compagnie.caisse.detail', $caisse) }}" class="mt-4 block text-center text-sm text-blue-600 hover:underline">
-                    Voir les tickets de cette session →
+                    Voir les opérations de cette session
                 </a>
             </div>
 
@@ -74,7 +88,19 @@
                     Fermer la caisse
                 </h3>
                 <form wire:submit="fermerCaisse" class="space-y-3"
-                      x-data="{ attendu: {{ (int) ($stats['montant_courant'] ?? 0) }}, get ecart() { return Number($wire.montant_fermeture || 0) - this.attendu } }">
+                      x-data="{ attendu: {{ (int) ($stats['montant_courant'] ?? 0) }}, get ecart() { return Number($wire.montant_fermeture || 0) - this.attendu },
+                                compter() { $wire.montant_fermeture = Object.entries($wire.billetage).reduce((t, [c, n]) => t + c * (Number(n) || 0), 0) } }">
+                    <details class="rounded-lg border border-gray-200" @if($errors->has('billetage.*') || array_filter($billetage)) open @endif>
+                        <summary class="px-3 py-2.5 text-sm font-medium text-gray-800 cursor-pointer">Compter par coupure (billetage)</summary>
+                        <div class="grid grid-cols-2 gap-x-6 gap-y-2 px-3 pb-3">
+                            @foreach(\App\Models\Finance\Caisse::COUPURES as $coupure)
+                                <label class="flex items-center justify-between gap-2 text-sm text-gray-700"><span class="whitespace-nowrap">{{ number_format($coupure, 0, ',', ' ') }} F</span>
+                                    <input type="number" min="0" inputmode="numeric" wire:model="billetage.{{ $coupure }}" x-on:input="$nextTick(() => compter())" class="w-20 px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-400"></label>
+                            @endforeach
+                        </div>
+                        <p class="px-3 pb-3 text-xs text-gray-600">Le total se remplit tout seul. Le billetage est imprimé sur le bordereau.</p>
+                    </details>
+                    @error('billetage.*') <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Montant en caisse *</label>
                         <input wire:model="montant_fermeture" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-300" placeholder="Comptez l'argent en caisse...">
@@ -99,6 +125,12 @@
         </div>
     @else
         {{-- Aucune caisse ouverte --}}
+        @if($aVerser && auth()->user()->peutOuObserve('caisse.bordereau.emit', $aVerser))
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
+                <span>La caisse fermée le {{ $aVerser->closed_at->format('d/m à H:i') }} n'a pas encore son bordereau de versement.</span>
+                <a href="{{ route('panel.compagnie.caisse.detail', $aVerser) }}" class="px-4 py-2 font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Voir cette caisse</a>
+            </div>
+        @endif
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
                 <div class="flex items-center gap-3 mb-5">
@@ -107,7 +139,7 @@
                     </div>
                     <div>
                         <p class="font-semibold text-gray-800">Aucune caisse ouverte</p>
-                        <p class="text-xs text-gray-500">Ouvrez votre caisse pour commencer les ventes</p>
+                        <p class="text-xs text-gray-500">Ouvrez votre caisse pour vendre, enregistrer ou remettre</p>
                     </div>
                 </div>
                 <form wire:submit="ouvrirCaisse" class="space-y-3">
@@ -116,6 +148,18 @@
                         <input wire:model="montant_ouverture" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="0">
                         @error('montant_ouverture') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
+                    @if($gares->count() > 1)
+                        <div>
+                            <label for="gare_id" class="block text-sm font-medium text-gray-700 mb-1">Gare où vous tenez la caisse *</label>
+                            <x-form.choix-cherchable>
+                                <select id="gare_id" wire:model="gare_id">
+                                    <option value="">Choisir une gare</option>
+                                    @foreach($gares as $g)<option value="{{ $g->id }}">{{ implode(', ', array_filter([$g->ville?->name, $g->name])) }}</option>@endforeach
+                                </select>
+                            </x-form.choix-cherchable>
+                            @error('gare_id') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Note (facultatif)</label>
                         <textarea wire:model="note_ouverture" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none" placeholder="Ex: Fond de caisse du matin..."></textarea>
@@ -127,7 +171,7 @@
             </div>
             <div class="bg-gray-50 rounded-xl border border-dashed border-gray-300 p-6 flex flex-col items-center justify-center text-center gap-3">
                 <svg class="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                <p class="text-sm text-gray-400">Ouvrez votre caisse pour accéder aux ventes et suivre vos encaissements en temps réel.</p>
+                <p class="text-sm text-gray-400">Billets, colis et bagages passent par votre caisse. À la fermeture, le bordereau rend compte de toute la session.</p>
             </div>
         </div>
     @endif

@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Compagnie\Caisse;
 
+use App\Enums\CircuitVersement;
 use App\Models\Finance\Caisse;
 use App\Services\BordereauVersementService;
+use App\Services\Colis\ColisCaisseService;
 use App\Traits\AutoriseLesActions;
 use DomainException;
 use Livewire\Attributes\Layout;
@@ -53,16 +55,21 @@ class DetailCaisse extends Component
 
         $this->demanderMotif = false;
         $this->caisse->load('bordereauVersement');
-        $this->dispatch('toast', type: 'success', message: 'Bordereau '.$bordereau->numero.' émis. Présentez-le à la finance avec les espèces.');
+        $this->dispatch('toast', type: 'success', message: 'Bordereau '.$bordereau->numero.' émis. Présentez-le '.CircuitVersement::a($bordereau->circuit->premier()).' avec les espèces.');
     }
 
-    public function render()
+    public function render(ColisCaisseService $colis)
     {
         $tickets = $this->caisse->tickets()
             ->with(['autre_personne', 'voyageInstance.voyage.trajet'])
             ->latest()
             ->paginate(15);
 
-        return view('livewire.compagnie.caisse.detail-caisse', compact('tickets'));
+        return view('livewire.compagnie.caisse.detail-caisse', [
+            'tickets' => $tickets,
+            'activite' => $colis->activite($this->caisse),
+            'autresVentes' => $this->caisse->lignesVentes()->whereIn('nature', ['Garde', 'Bagage']),
+            'sorties' => $this->caisse->lignesSorties(),
+        ]);
     }
 }

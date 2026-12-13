@@ -8,6 +8,8 @@
 <div class="max-w-5xl">
     <x-colis.titre titre="Enregistrer des bagages" texte="Cherchez le passager, pesez ses bagages ensemble, puis collez une étiquette sur chacun."/>
 
+    <x-caisse.barre/>
+
     @unless($ticket)
         <form wire:submit="chercher" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 max-w-2xl">
             <label for="recherche" class="block text-sm font-semibold text-gray-800 mb-2">Passager</label>

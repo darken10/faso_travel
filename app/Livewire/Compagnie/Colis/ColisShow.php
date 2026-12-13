@@ -251,7 +251,8 @@ class ColisShow extends Component
             'plafond' => app(ColisPerteService::class)->plafond($colis),
             'peutGererLitige' => Auth::user()->hasPermission('colis.litige.manage', $colis),
             'peutVerser' => Auth::user()->hasPermission('colis.litige.pay', $colis),
-            'caisseOuverte' => (bool) Caisse::sessionOuverte(),
+            'caisseOuverte' => $ouverte = (bool) Caisse::sessionOuverte(),
+            'caisseRequise' => ! $ouverte && Auth::user()->hasPermission('caisse.session.open'),
             'peutRemettre' => Auth::user()->hasPermission('colis.envoi.deliver', $colis),
         ]);
     }

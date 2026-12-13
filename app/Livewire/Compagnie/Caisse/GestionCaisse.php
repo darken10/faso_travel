@@ -3,6 +3,7 @@
 namespace App\Livewire\Compagnie\Caisse;
 
 use App\Enums\StatutCaisse;
+use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
 use App\Support\Montant;
 use App\Traits\AutoriseLesActions;
@@ -20,12 +21,23 @@ class GestionCaisse extends Component
 
     public string $note_ouverture = '';
 
+    public ?int $gare_id = null;
+
     // Fermeture form
     public int $montant_fermeture = 0;
 
     public string $note_fermeture = '';
 
     public string $motif_ecart = '';
+
+    /** @var array<int|string, int|string|null> coupure => nombre */
+    public array $billetage = [];
+
+    public function mount(): void
+    {
+        $this->gare_id = Auth::user()->garePrincipale()?->id;
+        $this->billetage = array_fill_keys(Caisse::COUPURES, null);
+    }
 
     public function ouvrirCaisse(): void
     {
@@ -34,6 +46,12 @@ class GestionCaisse extends Component
             'montant_ouverture' => 'required|integer|min:0',
             'note_ouverture' => 'nullable|string|max:500',
         ]);
+        $gares = Auth::user()->gareIds();
+        if (count($gares) > 1 && ! in_array((int) $this->gare_id, $gares, true)) {
+            $this->addError('gare_id', 'Choisissez la gare où vous tenez la caisse.');
+
+            return;
+        }
 
         $existing = Caisse::sessionOuverte();
         if ($existing) {
@@ -52,6 +70,7 @@ class GestionCaisse extends Component
         Caisse::create([
             'user_id' => Auth::id(),
             'compagnie_id' => $compagnieId,
+            'gare_id' => count($gares) > 1 ? (int) $this->gare_id : ($gares[0] ?? null),
             'montant_ouverture' => $this->montant_ouverture,
             'statut' => StatutCaisse::Ouverte->value,
             'opened_at' => now(),
@@ -60,7 +79,7 @@ class GestionCaisse extends Component
 
         $this->montant_ouverture = 0;
         $this->note_ouverture = '';
-        $this->dispatch('toast', type: 'success', message: 'Caisse ouverte ! Vous pouvez commencer les ventes.');
+        $this->dispatch('toast', type: 'success', message: 'Caisse ouverte. Vous pouvez servir les clients.');
     }
 
     public function fermerCaisse(): void
@@ -70,7 +89,16 @@ class GestionCaisse extends Component
             'montant_fermeture' => 'required|integer|min:0',
             'note_fermeture' => 'nullable|string|max:500',
             'motif_ecart' => 'nullable|string|max:1000',
-        ]);
+            'billetage' => 'array:'.implode(',', Caisse::COUPURES),
+            'billetage.*' => 'nullable|integer|min:0|max:100000',
+        ], array_fill_keys(['billetage.*.integer', 'billetage.*.min', 'billetage.*.max'], 'Indiquez un nombre de billets ou de pièces.'));
+
+        $billetage = array_filter(array_map('intval', $this->billetage));
+        if ($billetage !== [] && Caisse::totalBilletage($billetage) !== $this->montant_fermeture) {
+            $this->addError('montant_fermeture', 'Le billetage donne '.Montant::fcfa(Caisse::totalBilletage($billetage)).'. Corrigez l\'un ou l\'autre.');
+
+            return;
+        }
 
         $caisse = Caisse::sessionOuverte();
         if (! $caisse) {
@@ -89,16 +117,15 @@ class GestionCaisse extends Component
         $caisse->update([
             'montant_fermeture' => $this->montant_fermeture,
             'montant_attendu' => $attendu,
+            'billetage' => $billetage ?: null,
             'motif_ecart' => $this->montant_fermeture === $attendu ? null : trim($this->motif_ecart),
             'statut' => StatutCaisse::Fermee->value,
             'closed_at' => now(),
             'note_fermeture' => $this->note_fermeture ?: null,
         ]);
 
-        $this->montant_fermeture = 0;
-        $this->note_fermeture = '';
-        $this->motif_ecart = '';
-        $this->dispatch('toast', type: 'success', message: 'Caisse fermée avec succès.');
+        session()->flash('caisse-fermee', true);
+        $this->redirectRoute('panel.compagnie.caisse.detail', $caisse);
     }
 
     public function render()
@@ -111,6 +138,7 @@ class GestionCaisse extends Component
             $stats = [
                 'total_ventes' => $totalVentes,
                 'nombre_tickets' => $caisse->nombreTickets(),
+                'colis' => $caisse->evenementsColis()->selectRaw('statut, COUNT(*) as n')->groupBy('statut')->pluck('n', 'statut')->all(),
                 'par_nature' => $caisse->totauxParNature(),
                 'total_sorties' => $caisse->totalSorties(),
                 'montant_ouverture' => $caisse->montant_ouverture,
@@ -118,6 +146,10 @@ class GestionCaisse extends Component
             ];
         }
 
-        return view('livewire.compagnie.caisse.gestion-caisse', compact('caisse', 'stats'));
+        return view('livewire.compagnie.caisse.gestion-caisse', [...compact('caisse', 'stats'),
+            'gares' => $caisse ? collect() : Auth::user()->gares()->withoutGlobalScopes()->with('ville')->get()->sortBy(fn (Gare $g): string => $g->ville?->name.$g->name),
+            'aVerser' => $caisse ? null : Caisse::where('user_id', Auth::id())->where('statut', StatutCaisse::Fermee)->where('closed_at', '>=', now()->subDays(30))
+                ->whereDoesntHave('bordereauVersement')->latest('closed_at')->first(),
+        ]);
     }
 }

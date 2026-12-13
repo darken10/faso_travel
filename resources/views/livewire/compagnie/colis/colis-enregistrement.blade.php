@@ -2,12 +2,7 @@
 <div class="max-w-5xl">
     <x-colis.titre titre="Enregistrer un colis" texte="À la validation, le ticket du client et l'étiquette à coller sur le colis s'impriment l'un après l'autre."/>
 
-    @unless($caisseOuverte)
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-            <span>Votre caisse est fermée. Ouvrez-la pour encaisser un colis.</span>
-            <a href="{{ route('panel.compagnie.caisse') }}" class="font-semibold underline">Ouvrir ma caisse</a>
-        </div>
-    @endunless
+    <x-caisse.barre/>
 
     <form wire:submit="enregistrer" class="grid lg:grid-cols-3 gap-6 items-start">
         <div class="lg:col-span-2 space-y-6">
