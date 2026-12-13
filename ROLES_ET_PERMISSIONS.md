@@ -601,12 +601,12 @@ Les permissions retenues portent d'autres noms que la liste ci-dessus :
 
 | Permission | Ce qu'elle ouvre | Rôles |
 |---|---|---|
-| `colis.envoi.view` | Voir les colis | Tous les rôles colis |
-| `colis.envoi.register` | Enregistrer, encaisser, imprimer le ticket et l'étiquette | Guichet |
-| `colis.envoi.load` | Scanner la sortie et l'arrivée (panneau et application agent) | Agent colis, guichet, embarquement |
-| `colis.envoi.deliver` | Remettre un colis contre son code ou une pièce | Guichet |
-| `colis.envoi.notify` | Prévenir les clients de l'arrivée | Guichet |
-| `colis.envoi.cancel` | Annuler un envoi | Responsables |
+| `colis.envoi.view` | Voir les colis | Tous les rôles ci-dessous, plus caisse, finance, service client et audit |
+| `colis.envoi.register` | Enregistrer, encaisser, imprimer le ticket et l'étiquette | Guichetier, chef de gare, direction |
+| `colis.envoi.load` | Scanner la sortie et l'arrivée (panneau et application agent) | Agent colis, agent d'embarquement, chef de gare, exploitation, direction |
+| `colis.envoi.deliver` | Remettre un colis contre son code ou une pièce | Guichetier, chef de gare, direction |
+| `colis.envoi.notify` | Prévenir les clients de l'arrivée | Guichetier, chef de gare, direction |
+| `colis.envoi.cancel` | Annuler un envoi | Guichetier (les siens), chef de gare, chef de caisse, direction |
 | `colis.tarif.manage` | Fixer les tarifs | Direction |
 
 Un compte qui a `colis.envoi.load` sans `embarquement.ticket.scan` n'accède ni aux billets,

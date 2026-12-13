@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\BilletsInterditsAuxAgentsColis;
 use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
-use App\Http\Middleware\BilletsInterditsAuxAgentsColis;
 use App\Rbac\ControleAcces;
 use App\Services\Auth\Identification;
 use Illuminate\Http\JsonResponse;
