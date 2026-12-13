@@ -25,6 +25,7 @@ class Caisse extends Model
         'montant_ouverture',
         'montant_fermeture',
         'montant_attendu',
+        'motif_ecart',
         'statut',
         'opened_at',
         'closed_at',

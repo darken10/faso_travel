@@ -14,6 +14,7 @@ use App\Notifications\BordereauNotification;
 use App\Services\Audit\AuditLogger;
 use App\Services\Compagnie\CompagnieSettingService;
 use Closure;
+use App\Support\Montant;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ class BordereauVersementService
         private readonly CompagnieSettingService $reglages,
     ) {}
 
-    public function emettre(Caisse $caisse, User $emetteur, ?string $note = null): BordereauVersement
+    public function emettre(Caisse $caisse, User $emetteur, ?string $note = null, ?string $motifEcart = null): BordereauVersement
     {
         if ($caisse->statut !== StatutCaisse::Fermee) {
             throw new DomainException('La caisse doit être clôturée avant l’émission du bordereau.');
@@ -44,7 +45,7 @@ class BordereauVersementService
             throw new DomainException('Le montant de fermeture doit être renseigné avant l’émission du bordereau.');
         }
 
-        $bordereau = DB::transaction(function () use ($caisse, $emetteur, $note): BordereauVersement {
+        $bordereau = DB::transaction(function () use ($caisse, $emetteur, $note, $motifEcart): BordereauVersement {
             $caisseVerrouillee = Caisse::query()->lockForUpdate()->findOrFail($caisse->id);
             $existant = BordereauVersement::query()
                 ->where('caisse_id', $caisseVerrouillee->id)
@@ -55,11 +56,13 @@ class BordereauVersementService
                 return $existant;
             }
 
+            $attendu = $caisseVerrouillee->montant_attendu ?? $caisseVerrouillee->calculerMontantAttendu();
             $bordereau = BordereauVersement::create([
                 'compagnie_id' => $caisseVerrouillee->compagnie_id,
                 'caisse_id' => $caisseVerrouillee->id,
-                'montant_attendu' => $caisseVerrouillee->montant_attendu ?? $caisseVerrouillee->calculerMontantAttendu(),
+                'montant_attendu' => $attendu,
                 'montant_declare' => $caisseVerrouillee->montant_fermeture,
+                'motif_ecart' => $this->motifEcart($attendu, $caisseVerrouillee->montant_fermeture, $motifEcart ?? $caisseVerrouillee->motif_ecart),
                 'statut' => StatutBordereauVersement::Emis,
                 'circuit' => $this->reglages->get($caisseVerrouillee->compagnie_id, CompagnieSettingKey::CIRCUIT_VERSEMENT),
                 'emitted_by_id' => $emetteur->id,
@@ -79,6 +82,19 @@ class BordereauVersementService
         }
 
         return $bordereau->refresh();
+    }
+
+    /** Un écart, en trop ou en moins, se justifie. Sans écart, il n'y a pas de motif à garder. */
+    private function motifEcart(int $attendu, int $declare, ?string $motif): ?string
+    {
+        if ($attendu === $declare) {
+            return null;
+        }
+
+        $motif = trim((string) $motif);
+
+        return mb_strlen($motif) >= 5 ? $motif
+            : throw new DomainException('Expliquez l’écart de '.Montant::ecart($declare - $attendu).' entre la caisse et le montant attendu.');
     }
 
     /** L'agent financier a compté les espèces. Il peut corriger son compte tant que rien n'est transmis. */
@@ -151,7 +167,7 @@ class BordereauVersementService
     }
 
     /** Correction par le guichetier. La nouvelle version est un nouveau document, avec son propre original. */
-    public function corriger(BordereauVersement $bordereau, User $emetteur, int $montantDeclare, string $note): BordereauVersement
+    public function corriger(BordereauVersement $bordereau, User $emetteur, int $montantDeclare, string $note, ?string $motifEcart = null): BordereauVersement
     {
         if ($montantDeclare < 0) {
             throw new DomainException('Le montant déclaré ne peut pas être négatif.');
@@ -161,7 +177,7 @@ class BordereauVersementService
             throw new DomainException('Expliquez ce que vous avez corrigé.');
         }
 
-        $bordereau = $this->faireAvancer($bordereau, $emetteur, 'caisse.bordereau.correct', $note, function (BordereauVersement $b) use ($emetteur, $montantDeclare, $note): void {
+        $bordereau = $this->faireAvancer($bordereau, $emetteur, 'caisse.bordereau.correct', $note, function (BordereauVersement $b) use ($emetteur, $montantDeclare, $note, $motifEcart): void {
             if ($b->statut !== StatutBordereauVersement::Rejete) {
                 throw new DomainException('Seul un bordereau rejeté peut être corrigé.');
             }
@@ -174,6 +190,7 @@ class BordereauVersementService
                 'statut' => StatutBordereauVersement::Emis,
                 'version' => $b->version + 1,
                 'montant_declare' => $montantDeclare,
+                'motif_ecart' => $this->motifEcart($b->montant_attendu, $montantDeclare, $motifEcart ?? $b->motif_ecart),
                 'note_emission' => trim($note),
                 'corrected_at' => now(),
             ]);

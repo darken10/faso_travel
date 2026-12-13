@@ -18,6 +18,11 @@ final class ActionsAudit
         'caisse.bordereau.correct' => 'a corrigé le bordereau',
         'caisse.bordereau.transfer' => 'a transmis à la comptabilité',
         'caisse.bordereau.account' => 'a comptabilisé',
+        'colis.ticket.print' => 'a imprimé le ticket et l\'étiquette du colis',
+        'colis.envoi.cancel' => 'a annulé l\'envoi du colis',
+        'colis.piece.photographier' => 'a photographié la pièce d\'identité pour le colis',
+        'colis.piece.consulter' => 'a consulté la pièce d\'identité du colis',
+        'colis.tarif.save' => 'a modifié les tarifs des colis',
     ];
 
     public static function phrase(AuditLog $trace): string

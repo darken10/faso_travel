@@ -22,8 +22,10 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
         Route::get('/', [VoyageTicketController::class, 'getVoyageInstancesByDate'])->name('instances-by-date');
         Route::get('/{voyageInstance}', [VoyageTicketController::class, 'getVoyageInstanceDetail'])->name('detail');
         Route::get('/{voyageInstance}/stats', [VoyageTicketController::class, 'getVoyageStats'])->name('stats');
-        Route::get('/{voyageInstance}/tickets', [VoyageTicketController::class, 'getTicketsByVoyageInstance'])->name('tickets');
-        Route::get('/{voyageInstance}/passengers', [TicketController::class, 'getPassengers'])->name('passengers');
+        Route::get('/{voyageInstance}/tickets', [VoyageTicketController::class, 'getTicketsByVoyageInstance'])
+            ->middleware(BilletsInterditsAuxAgentsColis::class)->name('tickets');
+        Route::get('/{voyageInstance}/passengers', [TicketController::class, 'getPassengers'])
+            ->middleware(BilletsInterditsAuxAgentsColis::class)->name('passengers');
     });
 
     // ─── Tickets ──────────────────────────────────────────────────────────────
@@ -42,7 +44,7 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
     });
 
     // ─── Passagers ────────────────────────────────────────────────────────────
-    Route::prefix('/passengers')->name('passengers.')->group(function () {
+    Route::prefix('/passengers')->name('passengers.')->middleware(BilletsInterditsAuxAgentsColis::class)->group(function () {
         Route::get('/{ticketId}', [TicketController::class, 'getPassengerByTicket'])->name('detail');
     });
 
@@ -67,7 +69,7 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
     });
 
     // ─── Sync ─────────────────────────────────────────────────────────────────
-    Route::prefix('/sync')->name('sync.')->group(function () {
+    Route::prefix('/sync')->name('sync.')->middleware(BilletsInterditsAuxAgentsColis::class)->group(function () {
         Route::get('/pull', [SyncController::class, 'pull'])->name('pull');
     });
 });

@@ -129,6 +129,16 @@ class Colis extends Model
         return $query->where('statut', '!=', StatutColis::Annule);
     }
 
+    /**
+     * Le ticket porte le code de retrait : seule la gare de dépôt l'imprime. Celle qui remet
+     * le colis ne doit connaître ce code que par le client.
+     */
+    public function ticketImprimablePar(User $user): bool
+    {
+        return $user->hasPermission('colis.envoi.register', $this)
+            && ($user->gareIds() === [] || $user->estAffecteALaGare((int) $this->gare_depart_id));
+    }
+
     public function contenuQr(): string
     {
         return self::PREFIXE_QR.$this->code;

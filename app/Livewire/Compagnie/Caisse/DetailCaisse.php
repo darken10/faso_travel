@@ -18,6 +18,11 @@ class DetailCaisse extends Component
 
     public Caisse $caisse;
 
+    /** Caisse fermée avec un écart resté sans explication : on la demande avant d'émettre. */
+    public bool $demanderMotif = false;
+
+    public string $motifEcart = '';
+
     /** La route n'exige que de pouvoir lire sa propre caisse : celle d'un collègue demande davantage. */
     public function mount(Caisse $caisse): void
     {
@@ -30,15 +35,23 @@ class DetailCaisse extends Component
     public function emettreBordereau(): void
     {
         $this->autoriser('caisse.bordereau.emit', $this->caisse);
+        $this->validate(['motifEcart' => 'nullable|string|max:1000']);
+
+        if ($this->caisse->ecart() && blank($this->caisse->motif_ecart) && blank($this->motifEcart)) {
+            $this->demanderMotif ? $this->addError('motifEcart', 'Expliquez cet écart.') : $this->demanderMotif = true;
+
+            return;
+        }
 
         try {
-            $bordereau = app(BordereauVersementService::class)->emettre($this->caisse, auth()->user());
+            $bordereau = app(BordereauVersementService::class)->emettre($this->caisse, auth()->user(), motifEcart: $this->motifEcart ?: null);
         } catch (DomainException $exception) {
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
 
             return;
         }
 
+        $this->demanderMotif = false;
         $this->caisse->load('bordereauVersement');
         $this->dispatch('toast', type: 'success', message: 'Bordereau '.$bordereau->numero.' émis. Présentez-le à la finance avec les espèces.');
     }

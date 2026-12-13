@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
+use App\Http\Middleware\BilletsInterditsAuxAgentsColis;
 use App\Rbac\ControleAcces;
 use App\Services\Auth\Identification;
 use Illuminate\Http\JsonResponse;
@@ -65,6 +66,7 @@ class AgentAuthController extends Controller
                     'name' => $user->compagnie->name,
                     'logo' => $user->compagnie->logo ?? null,
                 ] : null,
+                'can_scan_tickets' => ! BilletsInterditsAuxAgentsColis::concerne($user),
             ],
             ...$tokens,
         ]);

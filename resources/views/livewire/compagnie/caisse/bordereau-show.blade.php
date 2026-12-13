@@ -45,6 +45,9 @@
                         @continue($valeur === null)
                         <div class="flex justify-between gap-3 py-2"><dt class="text-gray-500">{{ $libelle }}</dt><dd class="font-semibold text-gray-800 text-right">{{ $valeur }}</dd></div>
                     @endforeach
+                    @if($bordereau->motif_ecart)
+                        <div class="py-2"><dt class="text-gray-500">Motif de l'écart, donné par le guichetier</dt><dd class="text-gray-800 mt-0.5">{{ $bordereau->motif_ecart }}</dd></div>
+                    @endif
                 </dl>
                 @if($bordereau->recap_id)
                     <a href="{{ route('panel.compagnie.bordereaux-recap.show', $bordereau->recap_id) }}" class="block px-4 py-3 border-t border-gray-100 text-sm font-medium text-blue-700 hover:bg-blue-50">Voir le récapitulatif transmis</a>

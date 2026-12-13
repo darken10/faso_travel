@@ -28,6 +28,18 @@
         </div>
     </div>
 
+    @if($demanderMotif)
+        <form wire:submit="emettreBordereau" class="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-3">
+            <label for="motifEcart" class="block text-sm font-semibold text-amber-900">Écart de {{ \App\Support\Montant::ecart($caisse->ecart()) }} : pourquoi ?</label>
+            <textarea id="motifEcart" wire:model="motifEcart" rows="2" maxlength="1000" autofocus class="w-full px-3 py-2 border border-amber-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+            @error('motifEcart') <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
+            <div class="flex items-center gap-3">
+                <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Émettre le bordereau</button>
+                <span class="text-xs text-amber-900">Ce motif sera imprimé sur le bordereau.</span>
+            </div>
+        </form>
+    @endif
+
     {{-- Stats --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
@@ -52,6 +64,7 @@
                 <p class="text-xl font-bold {{ $ecart >= 0 ? 'text-green-600' : 'text-red-600' }}">
                     {{ $ecart >= 0 ? '+' : '' }}{{ number_format($ecart ?? 0, 0, ',', ' ') }} F
                 </p>
+                @if($caisse->motif_ecart)<p class="text-xs text-gray-600 mt-1">{{ $caisse->motif_ecart }}</p>@endif
             </div>
         @else
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">

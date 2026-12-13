@@ -13,6 +13,7 @@
                     @error('montant') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
             @endif
+            {{ $apresMontant ?? '' }}
             <div>
                 <label for="decision-note" class="block text-sm font-medium text-gray-700 mb-1">{{ $libelleNote }}</label>
                 <textarea id="decision-note" wire:model="note" rows="3" maxlength="1000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"></textarea>

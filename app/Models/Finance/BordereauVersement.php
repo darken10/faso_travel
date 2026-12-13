@@ -21,6 +21,7 @@ class BordereauVersement extends Model
         'numero',
         'montant_attendu',
         'montant_declare',
+        'motif_ecart',
         'montant_recu',
         'montant_comptabilise',
         'statut',

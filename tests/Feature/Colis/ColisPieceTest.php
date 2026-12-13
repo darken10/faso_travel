@@ -4,6 +4,7 @@ namespace Tests\Feature\Colis;
 
 use App\Enums\CompagnieSettingKey;
 use App\Enums\StatutColis;
+use App\Exceptions\ColisException;
 use App\Livewire\Compagnie\Colis\ColisShow;
 use App\Models\AuditLog;
 use App\Models\Colis\Colis;
@@ -12,12 +13,12 @@ use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
 use App\Models\User;
 use App\Models\Ville\Ville;
+use App\Services\Colis\ColisPieceService;
 use App\Services\Colis\ColisService;
 use App\Services\Compagnie\CompagnieSettingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -26,8 +27,8 @@ class ColisPieceTest extends TestCase
     use RefreshDatabase;
 
     private const CNIB = [
-        'type' => 'cnib', 'number' => 'B1234567', 'last_name' => 'Traoré', 'first_names' => 'Issa',
-        'birth_date' => '1990-04-12', 'birth_place' => 'Bobo-Dioulasso', 'issued_at' => '2020-01-05', 'expires_at' => '2030-01-04',
+        'numero' => 'B1234567', 'nom' => 'Traoré', 'prenoms' => 'Issa',
+        'date_naissance' => '1990-04-12', 'lieu_naissance' => 'Bobo-Dioulasso', 'date_delivrance' => '2020-01-05', 'date_expiration' => '2030-01-04',
     ];
 
     private Compagnie $compagnie;
@@ -66,16 +67,26 @@ class ColisPieceTest extends TestCase
         return UploadedFile::fake()->image($nom, 900, 600);
     }
 
+    private function refus(callable $geste): void
+    {
+        try {
+            $geste();
+        } catch (ColisException) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        $this->fail('Un refus était attendu.');
+    }
+
     public function test_les_informations_de_la_cnib_sont_relevees_et_le_numero_chiffre(): void
     {
-        Sanctum::actingAs($this->agent);
-        $reponse = $this->postJson('/api/admin/parcels/BOB482913/deliver', ['picked_up_by' => 'Issa Traoré', 'pickup_code' => '123456', 'identity' => self::CNIB])->assertOk();
+        app(ColisService::class)->remettre($this->colis, $this->agent, 'Issa Traoré', '123456', self::CNIB);
 
         $piece = $this->colis->fresh()->piece;
         $this->assertSame(['B1234567', 'Traoré', 'Issa', '1990-04-12', '2030-01-04'],
             [$piece->numero, $piece->nom, $piece->prenoms, $piece->date_naissance->toDateString(), $piece->date_expiration->toDateString()]);
         $this->assertStringNotContainsString('B1234567', $piece->getRawOriginal('numero'));
-        $this->assertStringNotContainsString('B1234567', $reponse->getContent());
     }
 
     public function test_par_defaut_le_code_suffit(): void
@@ -89,35 +100,34 @@ class ColisPieceTest extends TestCase
     public function test_une_compagnie_peut_exiger_la_piece_a_chaque_retrait(): void
     {
         $this->parametre(CompagnieSettingKey::COLIS_PIECE_OBLIGATOIRE, true);
-        Sanctum::actingAs($this->agent);
+        $this->actingAs($this->agent);
 
-        $this->getJson('/api/admin/parcels/summary')->assertJsonPath('data.identity_required', true)->assertJsonPath('data.identity_photo', true);
-        $this->postJson('/api/admin/parcels/BOB482913/deliver', ['picked_up_by' => 'Issa', 'pickup_code' => '123456'])->assertStatus(409);
-        $this->assertSame(StatutColis::Arrive, $this->colis->fresh()->statut);
-        $this->postJson('/api/admin/parcels/BOB482913/deliver', ['picked_up_by' => 'Issa', 'pickup_code' => '123456', 'identity' => ['number' => 'B1234567']])->assertOk();
+        Livewire::test(ColisShow::class, ['colis' => (string) $this->colis->id])
+            ->set('code_retrait', '123456')->call('remettre')->assertHasErrors('piece.numero')
+            ->set('piece.numero', 'B1234567')->call('remettre')->assertHasNoErrors();
+        $this->assertSame(StatutColis::Retire, $this->colis->fresh()->statut);
     }
 
     public function test_une_date_incoherente_est_refusee(): void
     {
-        Sanctum::actingAs($this->agent);
+        $this->actingAs($this->agent);
 
-        $this->postJson('/api/admin/parcels/BOB482913/deliver', ['picked_up_by' => 'Issa', 'pickup_code' => '123456',
-            'identity' => ['expires_at' => '2019-01-01'] + self::CNIB])->assertUnprocessable()->assertJsonValidationErrors('identity.expires_at');
+        Livewire::test(ColisShow::class, ['colis' => (string) $this->colis->id])->set('code_retrait', '123456')
+            ->set('piece', ['type' => 'cnib', 'date_expiration' => '2019-01-01'] + self::CNIB)->call('remettre')->assertHasErrors('piece.date_expiration');
     }
 
     public function test_les_photos_sont_chiffrees_et_leur_lecture_journalisee(): void
     {
-        Sanctum::actingAs($this->agent);
-        $url = '/api/admin/parcels/BOB482913/identity-photos';
+        $service = app(ColisPieceService::class);
         $photo = $this->photo();
         $octets = $photo->getContent();
 
-        $this->post($url, ['recto' => $photo], ['Accept' => 'application/json'])->assertStatus(409);
-        $this->postJson('/api/admin/parcels/BOB482913/deliver', ['picked_up_by' => 'Issa', 'pickup_code' => '123456'])->assertOk();
-        $this->post($url, ['recto' => $photo], ['Accept' => 'application/json'])->assertOk();
+        $this->refus(fn () => $service->ajouterPhotos($this->colis, $this->agent, $photo, null));
+        $colis = app(ColisService::class)->remettre($this->colis, $this->agent, 'Issa', '123456');
+        $service->ajouterPhotos($colis, $this->agent, $photo, null);
         // La preuve ne se remplace pas, mais l'autre face peut encore arriver.
-        $this->post($url, ['recto' => $this->photo()], ['Accept' => 'application/json'])->assertStatus(409);
-        $this->post($url, ['verso' => $this->photo('verso.jpg')], ['Accept' => 'application/json'])->assertOk();
+        $this->refus(fn () => $service->ajouterPhotos($colis, $this->agent, $this->photo(), null));
+        $service->ajouterPhotos($colis, $this->agent, null, $this->photo('verso.jpg'));
 
         $piece = $this->colis->fresh()->piece;
         $this->assertStringNotContainsString($octets, Storage::disk('local')->get($piece->photo_recto));
@@ -132,10 +142,9 @@ class ColisPieceTest extends TestCase
     public function test_une_photo_est_refusee_si_la_compagnie_ne_photographie_pas(): void
     {
         $this->parametre(CompagnieSettingKey::COLIS_PHOTO_PIECE, false);
-        app(ColisService::class)->remettre($this->colis, $this->agent, 'Issa', '123456');
-        Sanctum::actingAs($this->agent);
+        $colis = app(ColisService::class)->remettre($this->colis, $this->agent, 'Issa', '123456');
 
-        $this->post('/api/admin/parcels/BOB482913/identity-photos', ['recto' => $this->photo()], ['Accept' => 'application/json'])->assertStatus(409);
+        $this->refus(fn () => app(ColisPieceService::class)->ajouterPhotos($colis, $this->agent, $this->photo(), null));
     }
 
     public function test_seul_qui_remet_les_colis_voit_la_piece(): void

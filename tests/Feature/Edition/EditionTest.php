@@ -72,7 +72,7 @@ class EditionTest extends TestCase
         [$edition, $modele] = $this->document();
         $exemplaire = $this->editions->imprimer($edition, $modele, $this->finance);
         $service = app(BordereauVersementService::class);
-        $service->corriger($service->rejeter($this->bordereau, $this->finance, 'Montant faux.'), $this->agent, 14000, 'Recompté.');
+        $service->corriger($service->rejeter($this->bordereau, $this->finance, 'Montant faux.'), $this->agent, 14000, 'Recompté.', 'Billet de 500 F égaré.');
 
         [$nouvelle, $modele] = $this->document();
         $this->assertNotSame($edition->id, $nouvelle->id);

@@ -596,6 +596,23 @@ significative des compagnies burkinabè, sont donc intégralement hors système.
 `bagage.print`, `bagage.remise`, `bagage.manifeste.view`, `colis.view`, `colis.create`,
 `colis.update`, `colis.remise`, `colis.encaisser`.
 
+**Réalisé en décembre 2026 pour les colis.** Le rôle s'affiche « Agent colis et bagages ».
+Les permissions retenues portent d'autres noms que la liste ci-dessus :
+
+| Permission | Ce qu'elle ouvre | Rôles |
+|---|---|---|
+| `colis.envoi.view` | Voir les colis | Tous les rôles colis |
+| `colis.envoi.register` | Enregistrer, encaisser, imprimer le ticket et l'étiquette | Guichet |
+| `colis.envoi.load` | Scanner la sortie et l'arrivée (panneau et application agent) | Agent colis, guichet, embarquement |
+| `colis.envoi.deliver` | Remettre un colis contre son code ou une pièce | Guichet |
+| `colis.envoi.notify` | Prévenir les clients de l'arrivée | Guichet |
+| `colis.envoi.cancel` | Annuler un envoi | Responsables |
+| `colis.tarif.manage` | Fixer les tarifs | Direction |
+
+Un compte qui a `colis.envoi.load` sans `embarquement.ticket.scan` n'accède ni aux billets,
+ni aux passagers, ni à la synchronisation des billets, même quand `rbac.enforce` est désactivé
+(`BilletsInterditsAuxAgentsColis`).
+
 ### 6.6 `communication` — Chargé de Communication
 
 Le module `Post` publie des articles ; rien ne permet de **parler aux passagers d'un

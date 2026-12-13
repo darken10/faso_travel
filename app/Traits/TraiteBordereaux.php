@@ -21,6 +21,9 @@ trait TraiteBordereaux
 
     public string $note = '';
 
+    /** Demandé à la correction si le montant déclaré n'est pas celui attendu. */
+    public string $motifEcart = '';
+
     public function ouvrirAction(string $action, int $bordereauId): void
     {
         $bordereau = BordereauVersement::findOrFail($bordereauId);
@@ -34,12 +37,13 @@ trait TraiteBordereaux
             'reception' => $bordereau->montant_recu ?? $bordereau->montant_declare,
             default => $bordereau->montant_declare,
         };
+        $this->motifEcart = $action === 'correction' ? (string) $bordereau->motif_ecart : '';
         $this->note = $action === 'reception' ? (string) $bordereau->note_reception : '';
     }
 
     public function annulerAction(): void
     {
-        $this->reset(['bordereauId', 'actionEnCours', 'montant', 'note']);
+        $this->reset(['bordereauId', 'actionEnCours', 'montant', 'note', 'motifEcart']);
         $this->resetValidation();
     }
 
@@ -52,7 +56,7 @@ trait TraiteBordereaux
         $bordereau = BordereauVersement::findOrFail($this->bordereauId);
         $this->autoriser($this->permissionPour($this->actionEnCours, $bordereau), $bordereau);
         $this->validate(
-            ['montant' => 'required|integer|min:0', 'note' => 'nullable|string|max:1000'],
+            ['montant' => 'required|integer|min:0', 'note' => 'nullable|string|max:1000', 'motifEcart' => 'nullable|string|max:1000'],
             ['montant.*' => 'Saisissez un montant en francs CFA.'],
         );
 
@@ -63,7 +67,7 @@ trait TraiteBordereaux
             match ($this->actionEnCours) {
                 'reception' => $service->prendreEnCharge($bordereau, $auteur, $this->montant, $this->note ?: null),
                 'rejet' => $service->rejeter($bordereau, $auteur, $this->note),
-                'correction' => $service->corriger($bordereau, $auteur, $this->montant, $this->note),
+                'correction' => $service->corriger($bordereau, $auteur, $this->montant, $this->note, $this->motifEcart),
                 'comptabilisation' => $service->comptabiliser($bordereau, $auteur, $this->montant, $this->note ?: null),
             };
         } catch (DomainException $e) {

@@ -5,17 +5,20 @@ namespace Tests\Feature\Colis;
 use App\Enums\CompagnieSettingKey;
 use App\Enums\StatutCaisse;
 use App\Enums\StatutColis;
+use App\Livewire\Compagnie\Colis\ColisRetraits;
 use App\Models\Colis\Colis;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Compagnie\Gare;
 use App\Models\Finance\Caisse;
 use App\Models\User;
 use App\Services\Colis\ColisMessageService;
+use App\Services\Colis\ColisService;
 use App\Services\Compagnie\CompagnieSettingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class ColisMessageTest extends TestCase
@@ -41,10 +44,10 @@ class ColisMessageTest extends TestCase
         ]);
     }
 
-    private function annoncer(): int
+    private function annoncer(array $roles = ['destinataire', 'expediteur']): int
     {
         $service = app(ColisMessageService::class);
-        $service->annoncerArrivee($this->colis);
+        $service->annoncerArrivee([$this->colis], $roles);
 
         return $service->envoyerEnAttente();
     }
@@ -72,6 +75,31 @@ class ColisMessageTest extends TestCase
         Http::assertSent(fn (Request $r) => $r['channel'] === 'SMS' && $r['to'] === '+22670112233' && ! str_contains($r['body'], '654321'));
         Http::assertSent(fn (Request $r) => $r['channel'] === 'WHATSAPP' && $r['to'] === '+22676000000' && $r['templateCode'] === 'colis-arrive' && $r['variables']['code_retrait'] === '654321');
         Http::assertSent(fn (Request $r) => $r['channel'] === 'WHATSAPP' && $r['to'] === '+22670112233' && str_contains($r['body'], 'BOB 482 913'));
+    }
+
+    public function test_l_arrivee_n_est_annoncee_que_sur_demande_et_au_destinataire_d_abord(): void
+    {
+        $this->accepter();
+        $this->assertSame(0, app(ColisMessageService::class)->envoyerEnAttente());
+
+        $agent = User::factory()->avecRole('compagnie_admin')->create(['compagnie_id' => $this->colis->compagnie_id]);
+        $this->actingAs($agent);
+        Livewire::test(ColisRetraits::class)->assertSee('1 à prévenir')->call('prevenir');
+        $this->assertSame(['destinataire'], $this->colis->messages()->pluck('role')->all());
+        Livewire::test(ColisRetraits::class)->set('destinataires', false)->set('expediteurs', true)->call('prevenir')->call('prevenir');
+        $this->assertSame(['destinataire', 'expediteur'], $this->colis->messages()->pluck('role')->all());
+    }
+
+    public function test_l_expediteur_apprend_tout_seul_que_le_colis_est_retire(): void
+    {
+        $this->accepter();
+        $agent = User::factory()->avecRole('compagnie_admin')->create(['compagnie_id' => $this->colis->compagnie_id]);
+
+        app(ColisService::class)->remettre($this->colis, $agent, 'Issa Traoré', '654321');
+        app(ColisMessageService::class)->envoyerEnAttente();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $r) => $r['to'] === '+22670112233' && str_contains($r['body'], 'retire') && str_contains($r['body'], 'Issa Traore'));
     }
 
     public function test_un_message_accepte_ne_repart_pas(): void

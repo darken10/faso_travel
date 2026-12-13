@@ -167,7 +167,7 @@ class ColisShow extends Component
             'colis' => $colis,
             'pieceObligatoire' => $pieces->obligatoire((int) $colis->compagnie_id),
             'photoActive' => $pieces->photoActive((int) $colis->compagnie_id),
-            'peutImprimer' => Auth::user()->hasPermission('colis.envoi.register', $colis),
+            'peutImprimer' => $colis->ticketImprimablePar(Auth::user()),
             'peutRemettre' => Auth::user()->hasPermission('colis.envoi.deliver', $colis),
         ]);
     }

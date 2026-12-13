@@ -9,6 +9,8 @@ use App\Enums\StatutCaisse;
 use App\Livewire\Compagnie\Caisse\BordereauShow;
 use App\Livewire\Compagnie\Caisse\BordereauxRecap;
 use App\Livewire\Compagnie\Caisse\BordereauxVersement;
+use App\Livewire\Compagnie\Caisse\DetailCaisse;
+use App\Livewire\Compagnie\Caisse\GestionCaisse;
 use App\Livewire\Compagnie\Caisse\RecapShow;
 use App\Models\AuditLog;
 use App\Models\Compagnie\Compagnie;
@@ -85,7 +87,7 @@ class BordereauVersementTest extends TestCase
         $this->assertSame(StatutBordereauVersement::Rejete, $bordereau->statut);
         $this->assertSame('Bordereau à corriger', $this->agent->notifications()->sole()->data['title']);
 
-        $bordereau = $this->service->corriger($bordereau, $this->agent, 9500, 'Montant recompté.');
+        $bordereau = $this->service->corriger($bordereau, $this->agent, 9500, 'Montant recompté.', 'Billet de 5 000 F égaré.');
         $this->assertSame([StatutBordereauVersement::Emis, 9500, 2], [$bordereau->statut, $bordereau->montant_declare, $bordereau->version]);
         $this->assertSame('Bordereau corrigé', $this->finance->notifications()->sole()->data['title']);
     }
@@ -165,6 +167,28 @@ class BordereauVersementTest extends TestCase
 
         $this->actingAs(User::factory()->avecRole('comptable')->create(['compagnie_id' => Compagnie::factory()->create()->id]));
         $this->get(route('panel.compagnie.bordereaux-versement.show', $bordereau))->assertNotFound();
+    }
+
+    public function test_un_ecart_de_caisse_s_explique_et_figure_sur_le_bordereau(): void
+    {
+        $this->actingAs($this->agent);
+        $caisse = Caisse::create(['user_id' => $this->agent->id, 'compagnie_id' => $this->compagnie->id, 'montant_ouverture' => 500, 'statut' => StatutCaisse::Ouverte, 'opened_at' => now()]);
+
+        // En trop comme en moins.
+        Livewire::test(GestionCaisse::class)->set('montant_fermeture', 400)->call('fermerCaisse')->assertHasErrors('motif_ecart')
+            ->set('montant_fermeture', 700)->call('fermerCaisse')->assertHasErrors('motif_ecart')
+            ->set('motif_ecart', 'Monnaie non réclamée par un client.')->call('fermerCaisse')->assertHasNoErrors();
+        $bordereau = $this->service->emettre($caisse->refresh(), $this->agent);
+        $this->assertSame('Monnaie non réclamée par un client.', $bordereau->motif_ecart);
+        $this->assertStringContainsString('Monnaie non réclamée', view('exports.partials.bordereau-corps', ['bordereau' => $bordereau, 'ventes' => collect(), 'ligne' => null])->render());
+
+        // Caisse fermée avant cette règle : le motif se demande à l'émission.
+        $ancienne = $this->caisse();
+        $ancienne->update(['montant_attendu' => 15000]);
+        $this->assertEchoue(fn () => $this->service->emettre($ancienne, $this->agent), 'écart');
+        Livewire::test(DetailCaisse::class, ['caisse' => $ancienne])->call('emettreBordereau')->assertSet('demanderMotif', true)
+            ->set('motifEcart', 'Erreur de rendu de monnaie.')->call('emettreBordereau')->assertHasNoErrors();
+        $this->assertSame('Erreur de rendu de monnaie.', $ancienne->bordereauVersement()->first()->motif_ecart);
     }
 
     private function assertEchoue(callable $action, string $message = ''): void

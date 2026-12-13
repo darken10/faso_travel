@@ -19,6 +19,7 @@
         @if($caisse->montant_fermeture !== null)
             <tr><td>Montant compté à la clôture</td><td class="droite gras">{{ Montant::fcfa($caisse->montant_fermeture) }}</td></tr>
             <tr><td>Écart</td><td class="droite {{ $ecart < 0 ? 'negatif' : '' }}">{{ Montant::ecart($ecart) }}</td></tr>
+            @if($ecart && $caisse->motif_ecart)<tr><td colspan="2" style="background: #fffbeb;"><strong>Motif de l'écart :</strong> {{ $caisse->motif_ecart }}</td></tr>@endif
         @endif
     </table>
     @if($caisse->note_fermeture)<p class="note"><strong>Note de clôture :</strong> {{ $caisse->note_fermeture }}</p>@endif

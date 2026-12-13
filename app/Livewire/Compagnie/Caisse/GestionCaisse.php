@@ -4,6 +4,7 @@ namespace App\Livewire\Compagnie\Caisse;
 
 use App\Enums\StatutCaisse;
 use App\Models\Finance\Caisse;
+use App\Support\Montant;
 use App\Traits\AutoriseLesActions;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -23,6 +24,8 @@ class GestionCaisse extends Component
     public int $montant_fermeture = 0;
 
     public string $note_fermeture = '';
+
+    public string $motif_ecart = '';
 
     public function ouvrirCaisse(): void
     {
@@ -66,6 +69,7 @@ class GestionCaisse extends Component
         $this->validate([
             'montant_fermeture' => 'required|integer|min:0',
             'note_fermeture' => 'nullable|string|max:500',
+            'motif_ecart' => 'nullable|string|max:1000',
         ]);
 
         $caisse = Caisse::sessionOuverte();
@@ -75,9 +79,17 @@ class GestionCaisse extends Component
             return;
         }
 
+        $attendu = $caisse->calculerMontantAttendu();
+        if ($this->montant_fermeture !== $attendu && mb_strlen(trim($this->motif_ecart)) < 5) {
+            $this->addError('motif_ecart', 'Écart de '.Montant::ecart($this->montant_fermeture - $attendu).' : expliquez-le avant de fermer.');
+
+            return;
+        }
+
         $caisse->update([
             'montant_fermeture' => $this->montant_fermeture,
-            'montant_attendu' => $caisse->calculerMontantAttendu(),
+            'montant_attendu' => $attendu,
+            'motif_ecart' => $this->montant_fermeture === $attendu ? null : trim($this->motif_ecart),
             'statut' => StatutCaisse::Fermee->value,
             'closed_at' => now(),
             'note_fermeture' => $this->note_fermeture ?: null,
@@ -85,6 +97,7 @@ class GestionCaisse extends Component
 
         $this->montant_fermeture = 0;
         $this->note_fermeture = '';
+        $this->motif_ecart = '';
         $this->dispatch('toast', type: 'success', message: 'Caisse fermée avec succès.');
     }
 

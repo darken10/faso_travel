@@ -25,6 +25,9 @@
     <tr><td>Montant attendu</td><td class="droite gras">{{ Montant::fcfa($attendu) }}</td></tr>
     <tr class="total"><td>Montant déclaré par le guichetier</td><td class="droite">{{ Montant::fcfa($declare) }}</td></tr>
     <tr><td>Écart entre l'attendu et le déclaré</td><td class="droite {{ $declare < $attendu ? 'negatif' : '' }}">{{ Montant::ecart($declare - $attendu) }}</td></tr>
+    @if($declare !== $attendu && $bordereau->motif_ecart)
+        <tr><td colspan="2" style="background: #fffbeb;"><strong>Motif de l'écart :</strong> {{ $bordereau->motif_ecart }}</td></tr>
+    @endif
     @if($recu !== null)
         <tr><td>Montant compté par l'agent financier</td><td class="droite gras">{{ Montant::fcfa($recu) }}</td></tr>
         <tr><td>Écart entre le déclaré et le compté</td><td class="droite {{ $recu < $declare ? 'negatif' : '' }}">{{ Montant::ecart($recu - $declare) }}</td></tr>
