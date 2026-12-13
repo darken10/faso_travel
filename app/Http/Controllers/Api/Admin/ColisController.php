@@ -29,6 +29,27 @@ class ColisController extends Controller
 
     public function __construct(private readonly ColisService $service) {}
 
+    /** Droits du compte sur les colis, et travail qui l'attend. Décide de l'affichage du menu. */
+    public function summary(Request $request): JsonResponse
+    {
+        $agent = $this->agent($request);
+        $gares = $agent->gareIds();
+        $compter = fn (StatutColis $statut, string $gare): int => Colis::ofCompagnie((int) $agent->compagnie_id)
+            ->where('statut', $statut)
+            ->when($gares !== [], fn ($q) => $q->whereIn($gare, $gares))
+            ->count();
+        $acces = $agent->hasPermission('colis.envoi.view');
+
+        return $this->successResponse([
+            'can_view' => $acces,
+            'can_load' => $agent->hasPermission('colis.envoi.load'),
+            'can_deliver' => $agent->hasPermission('colis.envoi.deliver'),
+            'to_load' => $acces ? $compter(StatutColis::Enregistre, 'gare_depart_id') : 0,
+            'in_transit' => $acces ? $compter(StatutColis::Embarque, 'gare_arrivee_id') : 0,
+            'to_deliver' => $acces ? $compter(StatutColis::Arrive, 'gare_arrivee_id') : 0,
+        ]);
+    }
+
     /** Colis chargés dans un départ, pour pointer ceux qui en descendent. */
     public function index(Request $request): JsonResponse
     {

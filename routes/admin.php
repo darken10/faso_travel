@@ -48,6 +48,7 @@ Route::prefix('/admin')->name('admin.')->middleware('auth:sanctum')->group(funct
     // ─── Colis ────────────────────────────────────────────────────────────────
     Route::prefix('/parcels')->name('parcels.')->middleware('throttle:60,1')->controller(ColisController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/summary', 'summary')->name('summary');
         Route::get('/{code}', 'show')->name('show');
         Route::post('/{code}/load', 'load')->name('load');
         Route::post('/{code}/receive', 'receive')->name('receive');
