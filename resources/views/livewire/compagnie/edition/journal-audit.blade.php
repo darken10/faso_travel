@@ -9,10 +9,12 @@
             <select wire:model.live="famille" aria-label="Type d'action" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
                 @foreach(\App\Livewire\Compagnie\Edition\JournalAudit::FILTRES as $cle => $libelle)<option value="{{ $cle }}">{{ $libelle }}</option>@endforeach
             </select>
-            <select wire:model.live="personne" aria-label="Personne" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                <option value="">Toute l'équipe</option>
-                @foreach($personnes as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach
-            </select>
+            <x-form.choix-cherchable class="w-56">
+                <select wire:model.live="personne" aria-label="Personne" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="">Toute l'équipe</option>
+                    @foreach($personnes as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach
+                </select>
+            </x-form.choix-cherchable>
             <input type="date" wire:model.live="jour" aria-label="Jour" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
         </div>
     </div>

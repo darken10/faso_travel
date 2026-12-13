@@ -226,12 +226,17 @@
                                 Aucune gare enregistrée. Créez-en une avant d'affecter du personnel.
                             </p>
                         @else
+                            <div x-data="{ q: '', simplifier(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() } }">
+                            @if($gares->count() > 8)
+                                <input type="search" x-model="q" x-on:keydown.enter.prevent placeholder="Rechercher une gare…" aria-label="Rechercher une gare"
+                                       class="w-full mb-2 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            @endif
                             <div class="grid grid-cols-2 gap-2 p-3 border border-gray-200 rounded-lg max-h-40 overflow-y-auto">
                                 @foreach($gares as $gare)
-                                    <label class="flex items-center gap-2 cursor-pointer">
+                                    <label wire:key="gare-{{ $gare->id }}" x-show="simplifier($el.textContent).includes(simplifier(q.trim()))" class="flex items-center gap-2 cursor-pointer">
                                         <input type="checkbox" wire:model.live="selectedGares" value="{{ $gare->id }}" class="rounded text-blue-600">
                                         <span class="text-sm text-gray-700">
-                                            {{ $gare->name }}
+                                            {{ $gare->ville ? $gare->ville->name.', ' : '' }}{{ $gare->name }}
                                             @if($gare->is_default)
                                                 <span class="text-xs text-gray-400">(commune)</span>
                                             @endif
@@ -239,16 +244,19 @@
                                     </label>
                                 @endforeach
                             </div>
+                            </div>
                             @error('selectedGares.*') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             @if(count($selectedGares) > 1)
                                 <div class="mt-2">
                                     <label class="block text-xs font-medium text-gray-600 mb-1">Gare principale</label>
-                                    <select wire:model="garePrincipale" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                        <option value="">— Aucune —</option>
-                                        @foreach($gares->whereIn('id', $selectedGares) as $gare)
-                                            <option value="{{ $gare->id }}">{{ $gare->name }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-form.choix-cherchable>
+                                        <select wire:model="garePrincipale" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                            <option value="">— Aucune —</option>
+                                            @foreach($gares->whereIn('id', $selectedGares) as $gare)
+                                                <option value="{{ $gare->id }}">{{ $gare->ville ? $gare->ville->name.', ' : '' }}{{ $gare->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </x-form.choix-cherchable>
                                     @error('garePrincipale') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                                 </div>
                             @endif

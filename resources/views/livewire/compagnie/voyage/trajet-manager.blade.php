@@ -109,26 +109,30 @@
                             {{-- Pays --}}
                             <div>
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Pays *</label>
-                                <select wire:model.live="depart_pays_id"
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                    <option value="">-- Pays --</option>
-                                    @foreach($pays as $p)
-                                        <option value="{{ $p->id }}">{{ $p->name }}</option>
-                                    @endforeach
-                                </select>
+                                <x-form.choix-cherchable>
+                                    <select wire:model.live="depart_pays_id"
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                        <option value="">-- Pays --</option>
+                                        @foreach($pays as $p)
+                                            <option value="{{ $p->id }}">{{ $p->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-form.choix-cherchable>
                             </div>
 
                             {{-- Région --}}
                             <div class="relative">
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Région *</label>
-                                <select wire:model.live="depart_region_id"
-                                        {{ !$depart_pays_id ? 'disabled' : '' }}
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed">
-                                    <option value="">{{ $depart_pays_id ? '-- Région --' : 'Sélectionner un pays' }}</option>
-                                    @foreach($departRegions as $r)
-                                        <option value="{{ $r->id }}">{{ $r->name }}</option>
-                                    @endforeach
-                                </select>
+                                <x-form.choix-cherchable>
+                                    <select wire:model.live="depart_region_id"
+                                            {{ !$depart_pays_id ? 'disabled' : '' }}
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed">
+                                        <option value="">{{ $depart_pays_id ? '-- Région --' : 'Sélectionner un pays' }}</option>
+                                        @foreach($departRegions as $r)
+                                            <option value="{{ $r->id }}">{{ $r->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-form.choix-cherchable>
                                 <span wire:loading wire:target="depart_pays_id"
                                       class="absolute right-8 top-7">
                                     <svg class="animate-spin w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24">
@@ -138,51 +142,17 @@
                                 </span>
                             </div>
 
-                            {{-- Ville (combobox searchable) --}}
-                            <div wire:key="depart-ville-{{ $depart_region_id ?? 0 }}"
-                                 x-data='{
-                                     q: {{ json_encode($departVilles->firstWhere("id", $depart_id)?->name ?? "", JSON_HEX_TAG | JSON_HEX_APOS) }},
-                                     open: false,
-                                     opts: {{ json_encode($departVilles->values(), JSON_HEX_TAG | JSON_HEX_APOS) }},
-                                     get filtered() {
-                                         const s = this.q.toLowerCase();
-                                         return s ? this.opts.filter(o => o.name.toLowerCase().includes(s)) : this.opts;
-                                     },
-                                     pick(id, name) { $wire.set("depart_id", id); this.q = name; this.open = false; },
-                                     clear() { $wire.set("depart_id", null); this.q = ""; this.open = false; }
-                                 }'
-                                 @click.outside="open = false"
-                                 class="relative">
+                            {{-- Ville --}}
+                            <div>
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Ville *</label>
-                                <div class="relative" wire:loading.class="opacity-50 pointer-events-none" wire:target="depart_region_id">
-                                    <input type="text"
-                                           x-model="q"
-                                           @focus="if(opts.length) open = true"
-                                           @input="open = true"
-                                           placeholder="{{ $departVilles->isEmpty() ? 'Sélectionner une région' : 'Rechercher une ville...' }}"
-                                           {{ $departVilles->isEmpty() ? 'disabled' : '' }}
-                                           class="w-full px-3 py-2 pr-7 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed">
-                                    <button type="button" x-show="q" @click="clear()"
-                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
-                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                                    </button>
-                                    <span wire:loading wire:target="depart_region_id"
-                                          class="absolute right-2 top-1/2 -translate-y-1/2">
-                                        <svg class="animate-spin w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                                        </svg>
-                                    </span>
-                                </div>
-                                <div x-show="open"
-                                     class="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
-                                    <p x-show="filtered.length === 0" class="px-3 py-2 text-xs text-gray-400 italic">Aucune ville trouvée</p>
-                                    <template x-for="o in filtered" :key="o.id">
-                                        <button type="button" @click="pick(o.id, o.name)"
-                                                class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 hover:text-blue-700 transition-colors"
-                                                x-text="o.name"></button>
-                                    </template>
-                                </div>
+                                <x-form.choix-cherchable>
+                                    <select wire:model="depart_id" @disabled($departVilles->isEmpty())>
+                                        <option value="">{{ $departVilles->isEmpty() ? 'Sélectionner une région' : '-- Ville --' }}</option>
+                                        @foreach($departVilles as $v)
+                                            <option value="{{ $v->id }}">{{ $v->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-form.choix-cherchable>
                                 @error('depart_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
                         </div>
@@ -194,26 +164,30 @@
                             {{-- Pays --}}
                             <div>
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Pays *</label>
-                                <select wire:model.live="arriver_pays_id"
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                    <option value="">-- Pays --</option>
-                                    @foreach($pays as $p)
-                                        <option value="{{ $p->id }}">{{ $p->name }}</option>
-                                    @endforeach
-                                </select>
+                                <x-form.choix-cherchable>
+                                    <select wire:model.live="arriver_pays_id"
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                        <option value="">-- Pays --</option>
+                                        @foreach($pays as $p)
+                                            <option value="{{ $p->id }}">{{ $p->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-form.choix-cherchable>
                             </div>
 
                             {{-- Région --}}
                             <div class="relative">
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Région *</label>
-                                <select wire:model.live="arriver_region_id"
-                                        {{ !$arriver_pays_id ? 'disabled' : '' }}
-                                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed">
-                                    <option value="">{{ $arriver_pays_id ? '-- Région --' : 'Sélectionner un pays' }}</option>
-                                    @foreach($arriverRegions as $r)
-                                        <option value="{{ $r->id }}">{{ $r->name }}</option>
-                                    @endforeach
-                                </select>
+                                <x-form.choix-cherchable>
+                                    <select wire:model.live="arriver_region_id"
+                                            {{ !$arriver_pays_id ? 'disabled' : '' }}
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed">
+                                        <option value="">{{ $arriver_pays_id ? '-- Région --' : 'Sélectionner un pays' }}</option>
+                                        @foreach($arriverRegions as $r)
+                                            <option value="{{ $r->id }}">{{ $r->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-form.choix-cherchable>
                                 <span wire:loading wire:target="arriver_pays_id"
                                       class="absolute right-8 top-7">
                                     <svg class="animate-spin w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24">
@@ -223,51 +197,17 @@
                                 </span>
                             </div>
 
-                            {{-- Ville (combobox searchable) --}}
-                            <div wire:key="arriver-ville-{{ $arriver_region_id ?? 0 }}"
-                                 x-data='{
-                                     q: {{ json_encode($arriverVilles->firstWhere("id", $arriver_id)?->name ?? "", JSON_HEX_TAG | JSON_HEX_APOS) }},
-                                     open: false,
-                                     opts: {{ json_encode($arriverVilles->values(), JSON_HEX_TAG | JSON_HEX_APOS) }},
-                                     get filtered() {
-                                         const s = this.q.toLowerCase();
-                                         return s ? this.opts.filter(o => o.name.toLowerCase().includes(s)) : this.opts;
-                                     },
-                                     pick(id, name) { $wire.set("arriver_id", id); this.q = name; this.open = false; },
-                                     clear() { $wire.set("arriver_id", null); this.q = ""; this.open = false; }
-                                 }'
-                                 @click.outside="open = false"
-                                 class="relative">
+                            {{-- Ville --}}
+                            <div>
                                 <label class="block text-xs font-medium text-gray-600 mb-1">Ville *</label>
-                                <div class="relative" wire:loading.class="opacity-50 pointer-events-none" wire:target="arriver_region_id">
-                                    <input type="text"
-                                           x-model="q"
-                                           @focus="if(opts.length) open = true"
-                                           @input="open = true"
-                                           placeholder="{{ $arriverVilles->isEmpty() ? 'Sélectionner une région' : 'Rechercher une ville...' }}"
-                                           {{ $arriverVilles->isEmpty() ? 'disabled' : '' }}
-                                           class="w-full px-3 py-2 pr-7 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed">
-                                    <button type="button" x-show="q" @click="clear()"
-                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500">
-                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
-                                    </button>
-                                    <span wire:loading wire:target="arriver_region_id"
-                                          class="absolute right-2 top-1/2 -translate-y-1/2">
-                                        <svg class="animate-spin w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                                        </svg>
-                                    </span>
-                                </div>
-                                <div x-show="open"
-                                     class="absolute z-30 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto">
-                                    <p x-show="filtered.length === 0" class="px-3 py-2 text-xs text-gray-400 italic">Aucune ville trouvée</p>
-                                    <template x-for="o in filtered" :key="o.id">
-                                        <button type="button" @click="pick(o.id, o.name)"
-                                                class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 hover:text-blue-700 transition-colors"
-                                                x-text="o.name"></button>
-                                    </template>
-                                </div>
+                                <x-form.choix-cherchable>
+                                    <select wire:model="arriver_id" @disabled($arriverVilles->isEmpty())>
+                                        <option value="">{{ $arriverVilles->isEmpty() ? 'Sélectionner une région' : '-- Ville --' }}</option>
+                                        @foreach($arriverVilles as $v)
+                                            <option value="{{ $v->id }}">{{ $v->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </x-form.choix-cherchable>
                                 @error('arriver_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                             </div>
                         </div>

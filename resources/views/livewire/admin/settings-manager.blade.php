@@ -32,13 +32,15 @@
             </div>
             <div>
                 <label for="admin-settings-compagnie" class="block text-sm font-medium text-gray-700 mb-1">Compagnie configurée</label>
-                <select id="admin-settings-compagnie" wire:model.live="selectedCompagnieId"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
-                    <option value="">-- Choisir une compagnie --</option>
-                    @foreach($compagnies as $c)
-                        <option value="{{ $c->id }}">{{ $c->name }}@if($c->sigle) ({{ $c->sigle }})@endif</option>
-                    @endforeach
-                </select>
+                <x-form.choix-cherchable couleur="amber">
+                    <select id="admin-settings-compagnie" wire:model.live="selectedCompagnieId"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <option value="">-- Choisir une compagnie --</option>
+                        @foreach($compagnies as $c)
+                            <option value="{{ $c->id }}">{{ $c->name }}@if($c->sigle) ({{ $c->sigle }})@endif</option>
+                        @endforeach
+                    </select>
+                </x-form.choix-cherchable>
             </div>
         </div>
 

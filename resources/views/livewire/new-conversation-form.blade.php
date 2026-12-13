@@ -6,12 +6,14 @@
 
         <div>
             <label class="block text-sm font-medium mb-1">Choisir une compagnie</label>
-            <select wire:model="companyId" class="w-full border border-gray-300 rounded p-2">
-                <option value="">-- Sélectionner --</option>
-                @foreach($companies as $company)
-                    <option value="{{ $company->id }}">{{ $company->name }}</option>
-                @endforeach
-            </select>
+            <x-form.choix-cherchable>
+                <select wire:model="companyId" class="w-full border border-gray-300 rounded p-2">
+                    <option value="">-- Sélectionner --</option>
+                    @foreach($companies as $company)
+                        <option value="{{ $company->id }}">{{ $company->name }}</option>
+                    @endforeach
+                </select>
+            </x-form.choix-cherchable>
             @error('companyId') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
         </div>
 

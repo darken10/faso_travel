@@ -91,19 +91,21 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Voyage disponible *</label>
-                            <select wire:model.live="voyage_instance_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                <option value="">-- Sélectionner un voyage --</option>
-                                @foreach($instances as $instance)
-                                    @php
-                                        $depart = $instance->villeDepart()?->name ?? '?';
-                                        $arrivee = $instance->villeArrive()?->name ?? '?';
-                                        $places = count($instance->chaiseDispo());
-                                    @endphp
-                                    <option value="{{ $instance->id }}">
-                                        {{ $depart }} → {{ $arrivee }} | {{ $instance->date?->format('d/m/Y') }} {{ $instance->heure ? \Carbon\Carbon::parse($instance->heure)->format('H\hi') : '' }} ({{ $places }} places)
-                                    </option>
-                                @endforeach
-                            </select>
+                            <x-form.choix-cherchable>
+                                <select wire:model.live="voyage_instance_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                    <option value="">-- Sélectionner un voyage --</option>
+                                    @foreach($instances as $instance)
+                                        @php
+                                            $depart = $instance->villeDepart()?->name ?? '?';
+                                            $arrivee = $instance->villeArrive()?->name ?? '?';
+                                            $places = count($instance->chaiseDispo());
+                                        @endphp
+                                        <option value="{{ $instance->id }}">
+                                            {{ $depart }} → {{ $arrivee }} | {{ $instance->date?->format('d/m/Y') }} {{ $instance->heure ? \Carbon\Carbon::parse($instance->heure)->format('H\hi') : '' }} ({{ $places }} places)
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </x-form.choix-cherchable>
                             @error('voyage_instance_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
 

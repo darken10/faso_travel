@@ -96,12 +96,14 @@
             {{-- Compagnie --}}
             <div>
                 <label class="input-label">Compagnie</label>
-                <select wire:model="compagnie" class="input">
-                    <option value="">Toutes les compagnies</option>
-                    @foreach($allCompagnies as $comp)
-                        <option value="{{ $comp->id }}">{{ $comp->name }}</option>
-                    @endforeach
-                </select>
+                <x-form.choix-cherchable>
+                    <select wire:model="compagnie" class="input">
+                        <option value="">Toutes les compagnies</option>
+                        @foreach($allCompagnies as $comp)
+                            <option value="{{ $comp->id }}">{{ $comp->name }}</option>
+                        @endforeach
+                    </select>
+                </x-form.choix-cherchable>
             </div>
         </div>
 

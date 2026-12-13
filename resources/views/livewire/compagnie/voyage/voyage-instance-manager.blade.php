@@ -285,12 +285,14 @@
                 <form wire:submit="save" class="px-6 py-5 space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Voyage *</label>
-                        <select wire:model.live="voyage_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                            <option value="">-- Choisir un voyage --</option>
-                            @foreach($voyages as $v)
-                                <option value="{{ $v->id }}">{{ $v->trajet?->depart?->name }} → {{ $v->trajet?->arriver?->name }} ({{ $v->heure ? \Carbon\Carbon::parse($v->heure)->format('H:i') : '—' }})</option>
-                            @endforeach
-                        </select>
+                        <x-form.choix-cherchable>
+                            <select wire:model.live="voyage_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                <option value="">-- Choisir un voyage --</option>
+                                @foreach($voyages as $v)
+                                    <option value="{{ $v->id }}">{{ $v->trajet?->depart?->name }} → {{ $v->trajet?->arriver?->name }} ({{ $v->heure ? \Carbon\Carbon::parse($v->heure)->format('H:i') : '—' }})</option>
+                                @endforeach
+                            </select>
+                        </x-form.choix-cherchable>
                         @error('voyage_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="grid grid-cols-2 gap-3">
@@ -326,12 +328,14 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Véhicule</label>
-                            <select wire:model.live="care_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                <option value="">-- Véhicule --</option>
-                                @foreach($cares as $care)
-                                    <option value="{{ $care->id }}">{{ $care->immatrculation }}</option>
-                                @endforeach
-                            </select>
+                            <x-form.choix-cherchable>
+                                <select wire:model.live="care_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                    <option value="">-- Véhicule --</option>
+                                    @foreach($cares as $care)
+                                        <option value="{{ $care->id }}">{{ $care->immatrculation }}</option>
+                                    @endforeach
+                                </select>
+                            </x-form.choix-cherchable>
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Classe</label>
@@ -346,12 +350,14 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Chauffeur</label>
-                            <select wire:model="chauffer_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                <option value="">-- Chauffeur --</option>
-                                @foreach($chaufers as $c)
-                                    <option value="{{ $c->id }}">{{ $c->first_name }} {{ $c->last_name }}</option>
-                                @endforeach
-                            </select>
+                            <x-form.choix-cherchable>
+                                <select wire:model="chauffer_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                    <option value="">-- Chauffeur --</option>
+                                    @foreach($chaufers as $c)
+                                        <option value="{{ $c->id }}">{{ $c->first_name }} {{ $c->last_name }}</option>
+                                    @endforeach
+                                </select>
+                            </x-form.choix-cherchable>
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Statut *</label>
@@ -396,26 +402,30 @@
                     {{-- Véhicule --}}
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Véhicule</label>
-                        <select wire:model.live="assignCareId"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
-                            <option value="">— Aucun véhicule —</option>
-                            @foreach($cares as $care)
-                                <option value="{{ $care->id }}">{{ $care->immatrculation }} ({{ $care->number_place }} places)</option>
-                            @endforeach
-                        </select>
+                        <x-form.choix-cherchable>
+                            <select wire:model.live="assignCareId"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                                <option value="">— Aucun véhicule —</option>
+                                @foreach($cares as $care)
+                                    <option value="{{ $care->id }}">{{ $care->immatrculation }} ({{ $care->number_place }} places)</option>
+                                @endforeach
+                            </select>
+                        </x-form.choix-cherchable>
                         @error('assignCareId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     {{-- Chauffeur --}}
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Chauffeur</label>
-                        <select wire:model="assignChauffeurId"
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
-                            <option value="">— Aucun chauffeur —</option>
-                            @foreach($chaufers as $c)
-                                <option value="{{ $c->id }}">{{ $c->first_name }} {{ $c->last_name }}{{ $c->matricule ? ' · '.$c->matricule : '' }}</option>
-                            @endforeach
-                        </select>
+                        <x-form.choix-cherchable>
+                            <select wire:model="assignChauffeurId"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                                <option value="">— Aucun chauffeur —</option>
+                                @foreach($chaufers as $c)
+                                    <option value="{{ $c->id }}">{{ $c->first_name }} {{ $c->last_name }}{{ $c->matricule ? ' · '.$c->matricule : '' }}</option>
+                                @endforeach
+                            </select>
+                        </x-form.choix-cherchable>
                         @error('assignChauffeurId') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 

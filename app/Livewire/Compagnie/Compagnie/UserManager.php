@@ -304,7 +304,9 @@ class UserManager extends Component
             ->where(fn ($q) => $q->whereNull('compagnie_id')->orWhere('compagnie_id', $compagnieId))
             ->orderBy('label')
             ->get();
-        $gares = Gare::orderBy('name')->get(['id', 'name', 'is_default']);
+        // La ville d'abord : plusieurs villes ont leur « Gare routière ».
+        $gares = Gare::with('ville:id,name')->get(['id', 'name', 'is_default', 'ville_id'])
+            ->sortBy(fn (Gare $gare): string => $gare->ville?->name.' '.$gare->name);
 
         return view('livewire.compagnie.compagnie.user-manager', compact('users', 'sexes', 'roles', 'gares'));
     }

@@ -65,11 +65,13 @@
                 <x-colis.choix-gare nom="gare_arrivee_id" libelle="Vers" :villes="$gares->groupBy(fn ($g) => $g->ville?->name ?? 'Sans ville')" wire:model.live="gare_arrivee_id"/>
                 <div>
                     <label for="transport" class="block text-sm font-medium text-gray-700 mb-1">Véhicule</label>
-                    <select id="transport" wire:model.live="transport" class="{{ $champ }}">
-                        <option value="">Choisir</option>
-                        @foreach($cars as $c)<option value="{{ $c->id }}">Car, {{ $c->getHeureDepart()->locale('fr')->translatedFormat('D j M à H\hi') }}{{ $c->care ? ', '.$c->care->immatrculation : '' }}</option>@endforeach
-                        <option value="autre">Camion ou autre véhicule</option>
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select id="transport" wire:model.live="transport" class="{{ $champ }}">
+                            <option value="">Choisir</option>
+                            @foreach($cars as $c)<option value="{{ $c->id }}">Car, {{ $c->getHeureDepart()->locale('fr')->translatedFormat('D j M à H\hi') }}{{ $c->care ? ', '.$c->care->immatrculation : '' }}</option>@endforeach
+                            <option value="autre">Camion ou autre véhicule</option>
+                        </select>
+                    </x-form.choix-cherchable>
                     @error('transport') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 @if($transport === 'autre')<x-colis.champ nom="vehicule" libelle="Immatriculation ou nom du véhicule" placeholder="Camion 11 HH 4521" wire:model="vehicule"/>@endif

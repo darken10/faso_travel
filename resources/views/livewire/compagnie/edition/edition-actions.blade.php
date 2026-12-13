@@ -47,13 +47,15 @@
                         </fieldset>
                         <div>
                             <label for="edition-destinataire" class="block text-sm font-medium text-gray-700 mb-1">Destinataire</label>
-                            <select id="edition-destinataire" wire:model="destinataireId" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                                @forelse($destinataires as $d)
-                                    <option value="{{ $d->id }}">{{ $d->name }}{{ $d->roles->isNotEmpty() ? ', '.($d->roles->first()->label ?? $d->roles->first()->name) : '' }}</option>
-                                @empty
-                                    <option value="">Personne n'a accès à ce document</option>
-                                @endforelse
-                            </select>
+                            <x-form.choix-cherchable>
+                                <select id="edition-destinataire" wire:model="destinataireId" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                    @forelse($destinataires as $d)
+                                        <option value="{{ $d->id }}">{{ $d->name }}{{ $d->roles->isNotEmpty() ? ', '.($d->roles->first()->label ?? $d->roles->first()->name) : '' }}</option>
+                                    @empty
+                                        <option value="">Personne n'a accès à ce document</option>
+                                    @endforelse
+                                </select>
+                            </x-form.choix-cherchable>
                             <p class="text-xs text-gray-500 mt-1">Seules les personnes autorisées à lire ce document sont proposées.</p>
                             @error('destinataireId') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
                             @error('envoi') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror

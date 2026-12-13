@@ -20,34 +20,40 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Trajet *</label>
-                <select wire:model.live="trajet_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                    <option value="">Sélectionner un trajet</option>
-                    @foreach ($trajets as $t)
-                        <option value="{{ $t->id }}">{{ $t->depart?->name }} → {{ $t->arriver?->name }}</option>
-                    @endforeach
-                </select>
+                <x-form.choix-cherchable>
+                    <select wire:model.live="trajet_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                        <option value="">Sélectionner un trajet</option>
+                        @foreach ($trajets as $t)
+                            <option value="{{ $t->id }}">{{ $t->depart?->name }} → {{ $t->arriver?->name }}</option>
+                        @endforeach
+                    </select>
+                </x-form.choix-cherchable>
                 @error('trajet_id') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Gare de départ *</label>
-                    <select wire:model="depart_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                        <option value="">Sélectionner</option>
-                        @foreach ($garesDepart as $g)
-                            <option value="{{ $g->id }}">{{ $g->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select wire:model="depart_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="">Sélectionner</option>
+                            @foreach ($garesDepart as $g)
+                                <option value="{{ $g->id }}">{{ $g->name }}</option>
+                            @endforeach
+                        </select>
+                    </x-form.choix-cherchable>
                     @error('depart_id') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Gare d'arrivée *</label>
-                    <select wire:model="arrive_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                        <option value="">Sélectionner</option>
-                        @foreach ($garesArrive as $g)
-                            <option value="{{ $g->id }}">{{ $g->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select wire:model="arrive_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="">Sélectionner</option>
+                            @foreach ($garesArrive as $g)
+                                <option value="{{ $g->id }}">{{ $g->name }}</option>
+                            @endforeach
+                        </select>
+                    </x-form.choix-cherchable>
                     @error('arrive_id') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
             </div>
@@ -116,22 +122,26 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Véhicule</label>
-                    <select wire:model="care_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                        <option value="">— Aucun —</option>
-                        @foreach ($cares as $car)
-                            <option value="{{ $car->id }}">{{ $car->immatrculation }} ({{ $car->number_place }} places)</option>
-                        @endforeach
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select wire:model="care_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="">— Aucun —</option>
+                            @foreach ($cares as $car)
+                                <option value="{{ $car->id }}">{{ $car->immatrculation }} ({{ $car->number_place }} places)</option>
+                            @endforeach
+                        </select>
+                    </x-form.choix-cherchable>
                     @error('care_id') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Chauffeur</label>
-                    <select wire:model="chauffer_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                        <option value="">— Aucun —</option>
-                        @foreach ($chauffeurs as $ch)
-                            <option value="{{ $ch->id }}">{{ $ch->first_name }} {{ $ch->last_name }}</option>
-                        @endforeach
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select wire:model="chauffer_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="">— Aucun —</option>
+                            @foreach ($chauffeurs as $ch)
+                                <option value="{{ $ch->id }}">{{ $ch->first_name }} {{ $ch->last_name }}</option>
+                            @endforeach
+                        </select>
+                    </x-form.choix-cherchable>
                     @error('chauffer_id') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
                 </div>
             </div>

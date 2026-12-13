@@ -138,13 +138,15 @@
                         @error('newCategoryName') <p class="text-red-500 text-xs mb-2">{{ $message }}</p> @enderror
                     @endif
 
-                    <select wire:model="category_id"
-                            class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white">
-                        <option value="">— Aucune —</option>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select wire:model="category_id"
+                                class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white">
+                            <option value="">— Aucune —</option>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                            @endforeach
+                        </select>
+                    </x-form.choix-cherchable>
                 </div>
 
                 {{-- Tags --}}

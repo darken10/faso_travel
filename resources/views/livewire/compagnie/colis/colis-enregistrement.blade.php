@@ -50,10 +50,12 @@
             @if($tarifs->isNotEmpty())
                 <div>
                     <label for="colis_tarif_id" class="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
-                    <select id="colis_tarif_id" wire:model.live="colis_tarif_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
-                        <option value="">Choisir une catégorie</option>
-                        @foreach($tarifs as $t)<option value="{{ $t->id }}">{{ $t->nom }}, {{ $fcfa($t->prix) }}</option>@endforeach
-                    </select>
+                    <x-form.choix-cherchable>
+                        <select id="colis_tarif_id" wire:model.live="colis_tarif_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="">Choisir une catégorie</option>
+                            @foreach($tarifs as $t)<option value="{{ $t->id }}">{{ $t->nom }}, {{ $fcfa($t->prix) }}</option>@endforeach
+                        </select>
+                    </x-form.choix-cherchable>
                     @error('colis_tarif_id') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
             @endif
