@@ -106,6 +106,7 @@ class Caisse extends Model
     public function billetagePour(int $montant): array
     {
         $billetage = array_filter(array_map('intval', $this->billetage ?? []));
+        krsort($billetage);
 
         return self::totalBilletage($billetage) === $montant ? $billetage : [];
     }

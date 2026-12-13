@@ -107,7 +107,7 @@
                         @error('montant_fermeture') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     {{-- L'écart s'explique dans les deux sens : il manque de l'argent, ou il y en a trop. --}}
-                    <div x-show="ecart !== 0" x-cloak>
+                    <div x-show="! [null, ''].includes($wire.montant_fermeture) && ecart !== 0" x-cloak>
                         <label for="motif_ecart" class="block text-sm font-medium text-gray-700 mb-1">Motif de l'écart *</label>
                         <p class="text-xs text-gray-600 mb-1"><span x-text="ecart > 0 ? 'Il y a ' + ecart.toLocaleString('fr-FR') + ' F en trop.' : 'Il manque ' + (-ecart).toLocaleString('fr-FR') + ' F.'"></span> Votre explication sera imprimée sur le bordereau.</p>
                         <textarea id="motif_ecart" wire:model="motif_ecart" rows="2" maxlength="1000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-300 resize-none"></textarea>

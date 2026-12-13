@@ -3,6 +3,6 @@
     <span class="min-w-0 flex-1">
         <span class="block text-sm {{ $n['lue'] ? 'text-gray-700' : 'font-semibold text-gray-900' }}">{{ $n['titre'] }}@unless($n['lue'])<span class="sr-only"> (non lue)</span>@endunless</span>
         <span class="block text-sm text-gray-600">{{ $n['message'] }}</span>
-        <span class="block mt-0.5 text-xs text-gray-500">{{ $n['nature'] }}, {{ $n['date']->diffForHumans() }}</span>
+        <span class="block mt-0.5 text-xs text-gray-500">{{ $n['nature'] }}, {{ $n['date']->locale('fr')->diffForHumans() }}</span>
     </span>
 </button>

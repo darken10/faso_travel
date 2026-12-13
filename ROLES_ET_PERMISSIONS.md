@@ -117,6 +117,7 @@ vs `guichet.ticket.view.all` (toute la compagnie).
 | `exploitation` | Responsable Exploitation | Chef d'exploitation, Directeur technique | Compagnie entière |
 | `chef_gare` | Chef de Gare / d'Agence | Chef d'agence, Responsable de gare | Sa ou ses gares |
 | `guichetier` | Guichetier | Agent de vente, Billettiste | Sa gare + sa caisse |
+| `guichetier_colis` | Guichetier colis | Agent du guichet messagerie | Sa gare + sa caisse |
 | `chef_caisse` | Chef de Caisse | Caissier principal, Trésorier | Compagnie entière |
 | `agent_embarquement` | Agent d'Embarquement | Contrôleur, Agent de quai, Receveur | Voyages de ses gares |
 | `bagagiste` | Bagagiste / Agent Fret | Bagagiste, Agent colis | Sa gare |
@@ -537,6 +538,21 @@ première fuite de trésorerie d'une compagnie de transport.
 `caisse.versement.create`, `caisse.versement.validate`, `caisse.fonds.manage`,
 `caisse.plafond.view`, `caisse.rapprochement.view`.
 
+**Réalisé en décembre 2026 : le versement des caisses par bordereau.** Le guichetier (billets ou
+colis) ferme sa caisse, puis émet un bordereau qui porte l'argent et, au guichet colis, l'activité
+de la journée. La compagnie choisit son circuit dans ses paramètres (`CircuitVersement`) :
+
+| Circuit | Compte les espèces | Clôt le versement |
+|---|---|---|
+| `finance` | Direction financière | Comptabilité |
+| `chef_caisse` | Chef de caisse | Comptabilité |
+| `chef_caisse_finance` | Chef de caisse | Direction financière |
+| `direct` | Personne entre les deux | Comptabilité |
+| `finance_direct` | Personne entre les deux | Direction financière |
+
+Le chef de caisse reçoit les espèces avec `caisse.bordereau.collect`, la direction financière avec
+`caisse.bordereau.receive`, la comptabilité clôt avec `caisse.bordereau.account`.
+
 ### 6.4 `chef_parc` — Chef de Parc / Garage
 
 `Care` ne porte que l'immatriculation, le numéro, le nombre de places, un statut et un
@@ -608,6 +624,13 @@ Les permissions retenues portent d'autres noms que la liste ci-dessus :
 | `colis.envoi.notify` | Prévenir les clients de l'arrivée | Guichetier, chef de gare, direction |
 | `colis.envoi.cancel` | Annuler un envoi | Guichetier (les siens), chef de gare, chef de caisse, direction |
 | `colis.tarif.manage` | Fixer les tarifs | Direction |
+
+Le rôle `guichetier_colis` tient ce guichet à plein temps : caisse, dépôt, remise, bagages et
+bordereau de versement, sans vente de billets.
+
+**Réalisé en décembre 2026 pour les bagages des passagers.** Les permissions sont dans le domaine
+`embarquement` : `embarquement.bagage.view`, `.register` (enregistrer et encaisser le supplément),
+`.load` (scanner le chargement et la remise dans l'application agent) et `.cancel`.
 
 Un compte qui a `colis.envoi.load` sans `embarquement.ticket.scan` n'accède ni aux billets,
 ni aux passagers, ni à la synchronisation des billets, même quand `rbac.enforce` est désactivé
@@ -785,6 +808,11 @@ Ces combinaisons doivent être refusées à l'attribution, pas seulement décons
 |---|---|---|
 | `guichetier` | `chef_caisse` | Le vendeur validerait ses propres écarts de caisse |
 | `guichetier` | `comptable` | Encaissement et écriture comptable sur le même compte |
+| `guichetier` | `dsf_finance` | Le vendeur réceptionnerait son propre versement de caisse |
+| `guichetier_colis` | `chef_caisse` | Le guichetier validerait ses propres écarts de caisse |
+| `guichetier_colis` | `comptable` | Encaissement et écriture comptable sur le même compte |
+| `guichetier_colis` | `dsf_finance` | Le guichetier réceptionnerait son propre versement de caisse |
+| `dsf_finance` | `comptable` | La réception et la comptabilisation d'un même versement restent séparées |
 | `agent_embarquement` | `comptable` | L'agent arbitrerait les conflits qu'il a lui-même générés |
 | `guichetier` | `agent_embarquement` | Vendre et contrôler le même siège : siège revendu non détectable |
 | `comptable` | `auditeur` | Un auditeur qui écrit n'audite plus |
@@ -912,7 +940,7 @@ invalidées sur toute mutation de `role_user`, `permission_role` ou `permission_
 | Lot | Contenu | Risque |
 |---|---|---|
 | **0** | Corriger les trois bugs bloquants : `CompanyRole::Directeur`, `$user->company_role`, liste des rôles exposée par `UserManager` | Faible, à faire immédiatement |
-| **1** | Tables `permissions`, `permission_role`, `permission_user`, `gare_user` + extension de `roles`. Seeder du catalogue de permissions et des 19 rôles gabarits. Aucun contrôle activé. | Faible — additif |
+| **1** | Tables `permissions`, `permission_role`, `permission_user`, `gare_user` + extension de `roles`. Seeder du catalogue de permissions et des rôles gabarits (19 à l'origine, 21 depuis décembre 2026). Aucun contrôle activé. | Faible — additif |
 | **2** | `HasPermissions` sur `User`, enregistrement dynamique des gates, cache. Tests Pest sur la résolution de permissions et de portées. | Faible |
 | **3** | Migration des données : mapping des rôles existants (§ 10), attribution des gares. Script idempotent et rejouable. | Moyen — vérifier compte par compte |
 | **4** | Application des contrôles en **mode observation** : on journalise les refus sans bloquer, pendant deux semaines d'exploitation réelle. | Faible, révèle les trous |

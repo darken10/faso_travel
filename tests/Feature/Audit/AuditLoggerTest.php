@@ -181,6 +181,13 @@ class AuditLoggerTest extends TestCase
             'caisse.bordereau.transfer',
             'caisse.bordereau.account',
             'finance.remboursement.approve',
+            // Comptage par le chef de caisse : tracé sous caisse.bordereau.receive.
+            'caisse.bordereau.collect',
+            // Tracés sous colis.perte.declarer, colis.perte.annuler et colis.perte.payer.
+            'colis.litige.manage',
+            'colis.litige.pay',
+            // Tracé sous bagage.annuler.
+            'embarquement.bagage.cancel',
         ];
 
         $attendu = PermissionCatalogue::sensibles();

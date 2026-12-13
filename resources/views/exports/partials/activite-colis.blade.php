@@ -13,7 +13,7 @@
             <thead><tr><th>Colis présents à la gare</th><th class="droite">À l'ouverture</th><th class="droite">Entrés</th><th class="droite">Sortis</th><th class="droite">Autres</th><th class="droite">À la clôture</th></tr></thead>
             <tbody>
                 @foreach($activite['stocks'] as $s)
-                    <tr><td>{{ $s['libelle'] }}</td><td class="droite">{{ $s['debut'] }}</td><td class="droite">+{{ $s['entrees'] }}</td><td class="droite">-{{ $s['sorties'] }}</td><td class="droite">{{ $s['autres'] > 0 ? '+' : '' }}{{ $s['autres'] }}</td><td class="droite gras">{{ $s['fin'] }}</td></tr>
+                    <tr><td>{{ $s['libelle'] }}</td><td class="droite">{{ $s['debut'] }}</td><td class="droite">{{ $s['entrees'] > 0 ? '+' : '' }}{{ $s['entrees'] }}</td><td class="droite">{{ $s['sorties'] > 0 ? '-' : '' }}{{ $s['sorties'] }}</td><td class="droite">{{ $s['autres'] > 0 ? '+' : '' }}{{ $s['autres'] }}</td><td class="droite gras">{{ $s['fin'] }}</td></tr>
                 @endforeach
             </tbody>
         </table>

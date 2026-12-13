@@ -24,7 +24,7 @@ class GestionCaisse extends Component
     public ?int $gare_id = null;
 
     // Fermeture form
-    public int $montant_fermeture = 0;
+    public ?int $montant_fermeture = null;
 
     public string $note_fermeture = '';
 

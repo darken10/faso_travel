@@ -1060,7 +1060,7 @@ class RoleGabarits
         ];
     }
 
-    /** Noms des dix-neuf rôles gabarits. */
+    /** Noms des vingt et un rôles gabarits. */
     public static function noms(): array
     {
         return array_column(self::tous(), 'name');

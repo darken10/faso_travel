@@ -70,7 +70,7 @@
                 <p class="text-xs text-gray-500 mb-1">Écart fermeture</p>
                 @php $ecart = $caisse->ecart(); @endphp
                 <p class="text-xl font-bold {{ $ecart >= 0 ? 'text-green-600' : 'text-red-600' }}">
-                    {{ $ecart >= 0 ? '+' : '' }}{{ number_format($ecart ?? 0, 0, ',', ' ') }} F
+                    {{ $ecart > 0 ? '+' : '' }}{{ number_format($ecart ?? 0, 0, ',', ' ') }} F
                 </p>
                 @if($caisse->motif_ecart)<p class="text-xs text-gray-600 mt-1">{{ $caisse->motif_ecart }}</p>@endif
             </div>
