@@ -65,7 +65,7 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse($depenses as $dep)
                     <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-4 py-3 font-medium text-gray-800">{{ $dep->libelle }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-800">{{ $dep->libelle }}@if($dep->care)<span class="block text-xs font-normal text-gray-600">Car {{ $dep->care->immatrculation }}{{ $dep->nature ? ', '.mb_strtolower($dep->nature->label()) : '' }}</span>@endif</td>
                         <td class="px-4 py-3">
                             @if($dep->categorie)
                                 <x-panel.badge color="amber" size="xs">{{ $dep->categorie->nom }}</x-panel.badge>
@@ -142,6 +142,26 @@
                                 @endforeach
                             </select>
                         </x-form.choix-cherchable>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="dep-care" class="block text-sm font-medium text-gray-700 mb-1">Car concerné</label>
+                            <x-form.choix-cherchable>
+                                <select id="dep-care" wire:model="care_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                    <option value="">Aucun</option>
+                                    @foreach($cares as $c)<option value="{{ $c->id }}">{{ $c->immatrculation }}{{ $c->numero ? ', n° '.$c->numero : '' }}</option>@endforeach
+                                </select>
+                            </x-form.choix-cherchable>
+                            @error('care_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div x-show="$wire.care_id">
+                            <label for="dep-nature" class="block text-sm font-medium text-gray-700 mb-1">Type de frais</label>
+                            <select id="dep-nature" wire:model="nature" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                <option value="">À choisir</option>
+                                @foreach(\App\Enums\NatureDepense::cases() as $n)<option value="{{ $n->value }}">{{ $n->label() }}</option>@endforeach
+                            </select>
+                            @error('nature') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Référence</label>

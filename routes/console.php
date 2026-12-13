@@ -64,6 +64,11 @@ Schedule::command('colis:relancer')
     ->dailyAt('09:00')
     ->withoutOverlapping();
 
+// Entretiens, assurances, visites techniques et permis : prévient avant l'échéance.
+Schedule::command('parc:alerter')
+    ->dailyAt('07:00')
+    ->withoutOverlapping();
+
 // Pièces d'identité relevées au retrait : efface photos et naissance passé le délai de la compagnie.
 Schedule::command('colis:effacer-pieces')
     ->dailyAt('03:00')

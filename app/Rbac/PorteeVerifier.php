@@ -158,6 +158,11 @@ class PorteeVerifier
             return $sujet->getKey() === $user->getKey();
         }
 
+        // Un départ est celui du chauffeur qui le conduit.
+        if ($sujet instanceof VoyageInstance) {
+            return $sujet->chauffer?->user_id !== null && (int) $sujet->chauffer->user_id === (int) $user->getKey();
+        }
+
         if ($sujet instanceof Model && $sujet->getAttribute('user_id') !== null) {
             return (int) $sujet->getAttribute('user_id') === (int) $user->getKey();
         }

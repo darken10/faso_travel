@@ -196,6 +196,12 @@ class VoyageInstanceManager extends Component
 
         $instance = VoyageInstance::ofCompagnie($this->compagnieId())->findOrFail($this->assigningId);
 
+        if (Care::enPanneHorsDe($this->assignCareId, $instance->care_id)) {
+            $this->addError('assignCareId', 'Ce car est en panne. Choisissez-en un autre, ou remettez-le en service dans sa fiche.');
+
+            return;
+        }
+
         $nbPlace = $instance->nb_place;
         if ($this->assignCareId) {
             $care = Care::find($this->assignCareId);
@@ -311,6 +317,13 @@ class VoyageInstanceManager extends Component
             'classe_id' => 'nullable|exists:classes,id',
             'chauffer_id' => 'nullable|exists:chauffers,id',
         ]);
+
+        $affecte = $this->editingId ? VoyageInstance::ofCompagnie($this->compagnieId())->find($this->editingId)?->care_id : null;
+        if (Care::enPanneHorsDe($this->care_id, $affecte)) {
+            $this->addError('care_id', 'Ce car est en panne. Choisissez-en un autre, ou remettez-le en service dans sa fiche.');
+
+            return;
+        }
 
         $voyage = Voyage::ofCompagnie($this->compagnieId())->find($this->voyage_id);
         $care = $this->care_id ? Care::find($this->care_id) : null;

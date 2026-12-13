@@ -75,6 +75,12 @@ class VoyageInstanceShow extends Component
         ]);
 
         $instance = VoyageInstance::ofCompagnie($this->compagnieId())->findOrFail($this->instanceId);
+        if (Care::enPanneHorsDe($this->assignCareId, $instance->care_id)) {
+            $this->addError('assignCareId', 'Ce car est en panne. Choisissez-en un autre, ou remettez-le en service dans sa fiche.');
+
+            return;
+        }
+
         $nbPlace = $instance->nb_place;
         if ($this->assignCareId) {
             $care = Care::find($this->assignCareId);

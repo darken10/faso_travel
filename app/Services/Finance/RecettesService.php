@@ -45,7 +45,7 @@ class RecettesService
     public function billets(int $compagnieId, ?CarbonInterface $debut = null, ?CarbonInterface $fin = null): Builder
     {
         return $this->entre(Payement::query()
-            ->where('statut', StatutPayement::Complete)
+            ->where('payements.statut', StatutPayement::Complete)
             ->whereHas('ticket', fn (Builder $q) => $q->ofCompagnie($compagnieId)->whereIn('statut', [StatutTicket::Payer, StatutTicket::Valider])),
             'created_at', $debut, $fin);
     }

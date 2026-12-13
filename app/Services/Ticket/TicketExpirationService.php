@@ -100,7 +100,8 @@ class TicketExpirationService
 
         $heure = $instance->heure ? Carbon::parse($instance->heure)->format('H:i:s') : '00:00:00';
 
-        return Carbon::parse(Carbon::parse($instance->date)->toDateString().' '.$heure);
+        // Un retard annoncé repousse le départ : le billet ne doit pas expirer avant que le car soit là.
+        return Carbon::parse(Carbon::parse($instance->date)->toDateString().' '.$heure)->addMinutes((int) $instance->retard_minutes);
     }
 
     /** Le battement accordé est-il écoulé pour ce billet ? */

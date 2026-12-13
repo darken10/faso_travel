@@ -141,7 +141,7 @@ class Colis extends Model
     /** Colis réellement encaissés : un colis annulé a été remboursé. */
     public function scopeEncaisses(Builder $query): Builder
     {
-        return $query->where('statut', '!=', StatutColis::Annule);
+        return $query->where('colis.statut', '!=', StatutColis::Annule);
     }
 
     /**

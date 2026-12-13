@@ -251,6 +251,19 @@
                         </div>
                     </div>
 
+                    {{-- Compte de connexion --}}
+                    <div>
+                        <label for="chauffeur-compte" class="block text-sm font-medium text-gray-700 mb-1">Compte de connexion</label>
+                        <x-form.choix-cherchable>
+                            <select id="chauffeur-compte" wire:model="user_id" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                                <option value="">Aucun</option>
+                                @foreach($comptes as $compte)<option value="{{ $compte->id }}">{{ $compte->name }}</option>@endforeach
+                            </select>
+                        </x-form.choix-cherchable>
+                        <p class="text-xs text-gray-600 mt-1">Avec ce compte, il voit ses départs et signale une panne. Créez-le d'abord dans Équipe, avec le rôle Chauffeur.</p>
+                        @error('user_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
+
                     {{-- Statut --}}
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Statut *</label>

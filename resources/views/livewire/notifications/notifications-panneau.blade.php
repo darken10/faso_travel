@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
             <h1 class="text-xl font-semibold text-gray-800">Notifications</h1>
-            <p class="text-sm text-gray-500 mt-0.5">{{ $espace === 'admin' ? 'Les alertes de l\'administration de la plateforme.' : 'Colis, caisse et versements de votre compagnie qui vous concernent.' }}</p>
+            <p class="text-sm text-gray-500 mt-0.5">{{ $espace === 'admin' ? 'Les alertes de l\'administration de la plateforme.' : 'Colis, caisse, entretien et incidents de votre compagnie qui vous concernent.' }}</p>
         </div>
         @if($nonLues > 0)<button type="button" wire:click="toutLire" class="px-3 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50">Tout marquer comme lu</button>@endif
     </div>

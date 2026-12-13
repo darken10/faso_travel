@@ -2,6 +2,8 @@
 
 namespace App\Models\Finance;
 
+use App\Enums\NatureDepense;
+use App\Models\Compagnie\Care;
 use App\Models\Compagnie\Compagnie;
 use App\Models\Document;
 use App\Models\User;
@@ -22,6 +24,11 @@ class Depense extends Model
         'reference',
         'note',
         'user_id',
+        'care_id',
+        'voyage_instance_id',
+        'nature',
+        'litres',
+        'km',
     ];
 
     protected function casts(): array
@@ -29,6 +36,8 @@ class Depense extends Model
         return [
             'date_depense' => 'date',
             'montant' => 'integer',
+            'nature' => NatureDepense::class,
+            'litres' => 'float',
         ];
     }
 
@@ -54,6 +63,11 @@ class Depense extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function care(): BelongsTo
+    {
+        return $this->belongsTo(Care::class)->withoutGlobalScopes();
     }
 
     public function documents(): MorphMany

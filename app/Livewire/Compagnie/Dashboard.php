@@ -10,6 +10,16 @@ use Livewire\Component;
 #[Layout('layouts.compagnie-panel')]
 class Dashboard extends Component
 {
+    /** Le chauffeur n'a qu'un métier ici : il arrive directement sur ses départs. */
+    public function mount(): void
+    {
+        $user = Auth::user();
+
+        if (! $user->isRoot() && $user->hasPermission('voyage.affectation.view') && ! $user->hasPermission('voyage.instance.view')) {
+            $this->redirectRoute('panel.compagnie.mes-departs');
+        }
+    }
+
     public function render()
     {
         /** @var User $user */

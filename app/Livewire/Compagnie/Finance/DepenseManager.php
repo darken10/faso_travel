@@ -2,12 +2,15 @@
 
 namespace App\Livewire\Compagnie\Finance;
 
+use App\Enums\NatureDepense;
 use App\Exports\DepensesExport;
+use App\Models\Compagnie\Care;
 use App\Models\Finance\CategorieDepense;
 use App\Models\Finance\Depense;
 use App\Traits\AutoriseLesActions;
 use App\Traits\JournaliseLesActions;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -37,6 +40,10 @@ class DepenseManager extends Component
 
     public ?int $categorie_depense_id = null;
 
+    public ?int $care_id = null;
+
+    public string $nature = '';
+
     public string $reference = '';
 
     public string $note = '';
@@ -48,9 +55,17 @@ class DepenseManager extends Component
             'montant' => 'required|integer|min:1',
             'date_depense' => 'required|date',
             'categorie_depense_id' => 'nullable|exists:categorie_depenses,id',
+            'care_id' => ['nullable', Rule::exists('cares', 'id')->where('compagnie_id', Auth::user()->compagnie_id)],
+            'nature' => ['nullable', 'required_with:care_id', Rule::enum(NatureDepense::class)],
             'reference' => 'nullable|string|max:100',
             'note' => 'nullable|string|max:500',
         ];
+    }
+
+    /** @return array<string, string> */
+    protected function messages(): array
+    {
+        return ['nature.required_with' => 'Choisissez le type de frais de ce car.'];
     }
 
     public function updatedSearch(): void
@@ -79,7 +94,7 @@ class DepenseManager extends Component
 
     public function openCreate(): void
     {
-        $this->reset(['editingId', 'libelle', 'montant', 'date_depense', 'categorie_depense_id', 'reference', 'note']);
+        $this->reset(['editingId', 'libelle', 'montant', 'date_depense', 'categorie_depense_id', 'care_id', 'nature', 'reference', 'note']);
         $this->date_depense = now()->format('Y-m-d');
         $this->showModal = true;
     }
@@ -92,6 +107,8 @@ class DepenseManager extends Component
         $this->montant = $dep->montant;
         $this->date_depense = $dep->date_depense?->format('Y-m-d') ?? '';
         $this->categorie_depense_id = $dep->categorie_depense_id;
+        $this->care_id = $dep->care_id;
+        $this->nature = $dep->nature?->value ?? '';
         $this->reference = $dep->reference ?? '';
         $this->note = $dep->note ?? '';
         $this->showModal = true;
@@ -108,6 +125,8 @@ class DepenseManager extends Component
             'montant' => $this->montant,
             'date_depense' => $this->date_depense,
             'categorie_depense_id' => $this->categorie_depense_id,
+            'care_id' => $this->care_id ?: null,
+            'nature' => $this->care_id ? $this->nature : null,
             'reference' => $this->reference ?: null,
             'note' => $this->note ?: null,
         ];
@@ -123,7 +142,7 @@ class DepenseManager extends Component
 
         $this->showModal = false;
         $this->dispatch('toast', type: 'success', message: $this->editingId ? 'Dépense mise à jour.' : 'Dépense enregistrée.');
-        $this->reset(['editingId', 'libelle', 'montant', 'date_depense', 'categorie_depense_id', 'reference', 'note']);
+        $this->reset(['editingId', 'libelle', 'montant', 'date_depense', 'categorie_depense_id', 'care_id', 'nature', 'reference', 'note']);
     }
 
     public function delete(int $id): void
@@ -160,7 +179,7 @@ class DepenseManager extends Component
             ->where('compagnie_id', $compagnieId)
             ->when($this->search, fn ($q) => $q->where('libelle', 'like', '%'.$this->search.'%'))
             ->when($this->categorieFilter, fn ($q) => $q->where('categorie_depense_id', $this->categorieFilter))
-            ->with('categorie')
+            ->with(['categorie', 'care'])
             ->latest('date_depense')
             ->paginate(15);
 
@@ -170,6 +189,8 @@ class DepenseManager extends Component
             ->when($this->categorieFilter, fn ($q) => $q->where('categorie_depense_id', $this->categorieFilter))
             ->sum('montant');
 
-        return view('livewire.compagnie.finance.depense-manager', compact('depenses', 'categories', 'totalFiltre'));
+        return view('livewire.compagnie.finance.depense-manager', compact('depenses', 'categories', 'totalFiltre') + [
+            'cares' => Care::orderBy('immatrculation')->get(['id', 'immatrculation', 'numero']),
+        ]);
     }
 }

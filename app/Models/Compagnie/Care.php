@@ -27,6 +27,8 @@ class Care extends Model
         'etat',
         'image_uri',
         'compagnie_id',
+        'km_actuel',
+        'km_releve_at',
     ];
 
 
@@ -42,7 +44,8 @@ class Care extends Model
     }
 
     protected $casts = [
-        'statut' => StatutCare::class
+        'statut' => StatutCare::class,
+        'km_releve_at' => 'datetime',
     ];
 
 
@@ -61,6 +64,12 @@ class Care extends Model
             }
         });
     }
+    /** Un car en panne ne s'affecte pas. Celui qui l'était déjà sur ce départ ne bloque pas les autres modifications. */
+    public static function enPanneHorsDe(?int $careId, ?int $dejaAffecte): bool
+    {
+        return $careId !== null && $careId !== $dejaAffecte && self::find($careId)?->statut === StatutCare::EnPanne;
+    }
+
     function voyages():HasMany
     {
         return  $this->hasMany(Voyage::class);

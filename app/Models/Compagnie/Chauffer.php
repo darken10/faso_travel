@@ -3,6 +3,7 @@
 namespace App\Models\Compagnie;
 
 use App\Models\Document;
+use App\Models\User;
 use App\Models\Voyage\VoyageInstance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -32,12 +33,19 @@ class Chauffer extends Model
         'genre',
         'compagnie_id',
         'statut',
+        'user_id',
     ];
 
     /** Restreint aux chauffeurs employés par une compagnie donnée. */
     public function scopeOfCompagnie(Builder $query, int $compagnieId): Builder
     {
         return $query->where('compagnie_id', $compagnieId);
+    }
+
+    /** Compte avec lequel il consulte ses départs. */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function compagnie(): BelongsTo

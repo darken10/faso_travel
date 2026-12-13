@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 final class BoiteNotifications
 {
     /** Nature affichée dans les panneaux. */
-    private const NATURES = ['colis' => 'Colis', 'bordereau' => 'Caisse'];
+    private const NATURES = ['colis' => 'Colis', 'bordereau' => 'Caisse', 'entretien' => 'Entretien', 'incident' => 'Incident en route'];
 
     /** @return MorphMany<DatabaseNotification, User> */
     public static function pour(User $user, string $espace): MorphMany

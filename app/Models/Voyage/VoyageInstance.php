@@ -41,6 +41,7 @@ class VoyageInstance extends Model
         'prix',
         'classe_id',
         'rappel_depart_at',
+        'retard_minutes',
     ];
 
     protected $with = [

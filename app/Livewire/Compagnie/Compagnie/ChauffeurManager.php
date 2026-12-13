@@ -3,8 +3,10 @@
 namespace App\Livewire\Compagnie\Compagnie;
 
 use App\Models\Compagnie\Chauffer;
+use App\Models\User;
 use App\Traits\AutoriseLesActions;
 use App\Traits\ScopedToCompagnie;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -41,6 +43,9 @@ class ChauffeurManager extends Component
 
     public string $statut = 'actif';
 
+    /** Compte avec lequel il voit ses départs. */
+    public ?int $user_id = null;
+
     public ?string $existingPhoto = null;
 
     public $photo = null;
@@ -68,7 +73,7 @@ class ChauffeurManager extends Component
     {
         $this->reset([
             'editingId', 'first_name', 'last_name', 'matricule', 'telephone',
-            'date_naissance', 'genre', 'existingPhoto', 'photo',
+            'date_naissance', 'genre', 'existingPhoto', 'photo', 'user_id',
         ]);
         $this->statut = 'actif';
         $this->showModal = true;
@@ -87,6 +92,7 @@ class ChauffeurManager extends Component
         $this->genre = $c->genre;
         $this->statut = $c->statut;
         $this->existingPhoto = $c->photo;
+        $this->user_id = $c->user_id;
         $this->photo = null;
         $this->showModal = true;
     }
@@ -106,7 +112,8 @@ class ChauffeurManager extends Component
             'genre' => 'required|in:Homme,Femme',
             'statut' => 'required|in:actif,inactif,suspendu',
             'photo' => 'nullable|image|max:2048',
-        ]);
+            'user_id' => ['nullable', Rule::in($this->comptes()->pluck('id'))],
+        ], ['user_id.in' => 'Ce compte n\'est pas disponible.']);
 
         $data = [
             'first_name' => $this->first_name,
@@ -117,6 +124,7 @@ class ChauffeurManager extends Component
             'genre' => $this->genre,
             'statut' => $this->statut,
             'compagnie_id' => Auth::user()->compagnie_id,
+            'user_id' => $this->user_id ?: null,
         ];
 
         if ($this->photo) {
@@ -137,7 +145,7 @@ class ChauffeurManager extends Component
         $this->showModal = false;
         $this->reset([
             'editingId', 'first_name', 'last_name', 'matricule', 'telephone',
-            'date_naissance', 'genre', 'existingPhoto', 'photo',
+            'date_naissance', 'genre', 'existingPhoto', 'photo', 'user_id',
         ]);
         $this->statut = 'actif';
     }
@@ -149,6 +157,7 @@ class ChauffeurManager extends Component
         if ($c->photo) {
             Storage::disk('public')->delete($c->photo);
         }
+        $c->update(['user_id' => null]);
         $c->delete();
         $this->dispatch('toast', type: 'success', message: 'Chauffeur supprimé.');
     }
@@ -165,6 +174,16 @@ class ChauffeurManager extends Component
             ->latest()
             ->paginate(12);
 
-        return view('livewire.compagnie.compagnie.chauffeur-manager', compact('chauffeurs'));
+        return view('livewire.compagnie.compagnie.chauffeur-manager', compact('chauffeurs') + [
+            'comptes' => $this->showModal ? $this->comptes() : collect(),
+        ]);
+    }
+
+    /** @return Collection<int, User> comptes de l'équipe ayant le rôle Chauffeur et pas encore reliés à une autre fiche */
+    private function comptes(): Collection
+    {
+        return User::ofCompagnie($this->compagnieId())->whereHas('roles', fn ($q) => $q->where('name', 'chauffeur'))
+            ->whereNotIn('id', Chauffer::whereNotNull('user_id')->when($this->editingId, fn ($q) => $q->whereKeyNot($this->editingId))->select('user_id'))
+            ->orderBy('name')->get();
     }
 }

@@ -61,8 +61,8 @@
         <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">Documents ({{ $chauffeur->documents->count() }})</h2>
         @forelse ($chauffeur->documents as $doc)
             <div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0 text-sm">
-                <span class="text-gray-800">{{ $doc->name ?? $doc->type ?? 'Document' }}</span>
-                <span class="text-xs text-gray-400">{{ $doc->created_at?->format('d/m/Y') }}</span>
+                <span class="text-gray-800">{{ $doc->titre }}</span>
+                <span class="text-xs text-gray-400">{{ $doc->has_expiration && $doc->date_expiration ? 'valable jusqu\'au '.$doc->date_expiration->format('d/m/Y') : 'ajouté le '.$doc->created_at?->format('d/m/Y') }}</span>
             </div>
         @empty
             <p class="text-sm text-gray-400 py-4 text-center">Aucun document.</p>

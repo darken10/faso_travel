@@ -28,6 +28,7 @@ final class ActionsAudit
         'colis.perte.payer' => 'a payé le dédommagement du colis',
         'colis.garde.offrir' => 'a offert les frais de garde du colis',
         'colis.piece.effacer' => 'a effacé les photos de la pièce d\'identité du colis',
+        'entretien.annuler' => 'a annulé un passage au garage',
         'bagage.annuler' => 'a annulé le bagage',
     ];
 

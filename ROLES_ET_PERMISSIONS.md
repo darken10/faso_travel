@@ -203,21 +203,23 @@ Colonnes : **DG** `compagnie_dg` · **ADM** `compagnie_admin` · **EXP** `exploi
 
 | Permission | DG | ADM | EXP | CGA | GUI | CCA | EMB | BAG | PRC | CPT | RH | COM | SAV | AUD | CHF |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `reseau.gare.view` | ● | ● | ● | ◐ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `reseau.gare.view` | ● | ● | ● | ◐ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | — |
 | `reseau.gare.create` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `reseau.gare.update` | ● | ● | ● | ◐ | — | — | — | — | — | — | — | — | — | — | — |
 | `reseau.gare.delete` | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `reseau.gare.setDefault` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
-| `reseau.vehicule.view` | ● | ● | ● | ◐ | ○ | — | ○ | ○ | ● | ○ | — | — | — | ○ | ◐ |
+| `reseau.vehicule.view` | ● | ● | ● | ◐ | ○ | — | ○ | ○ | ● | ○ | — | — | — | ○ | — |
 | `reseau.vehicule.create` | ● | ● | ● | — | — | — | — | — | ● | — | — | — | — | — | — |
 | `reseau.vehicule.update` | ● | ● | ● | — | — | — | — | — | ● | — | — | — | — | — | — |
 | `reseau.vehicule.delete` | ● | ● | — | — | — | — | — | — | ● | — | — | — | — | — | — |
 | `reseau.vehicule.setStatut` | ● | ● | ● | — | — | — | — | — | ● | — | — | — | — | — | — |
+| `reseau.entretien.view` | ● | ● | ● | — | — | — | — | — | ● | ○ | — | — | — | ○ | — |
+| `reseau.entretien.manage` | ● | ● | ● | — | — | — | — | — | ● | — | — | — | — | — | — |
 | `reseau.chauffeur.view` | ● | ● | ● | ◐ | ○ | — | ○ | — | ● | ○ | ● | — | — | ○ | — |
 | `reseau.chauffeur.create` | ● | ● | ● | — | — | — | — | — | ● | — | ● | — | — | — | — |
 | `reseau.chauffeur.update` | ● | ● | ● | — | — | — | — | — | ● | — | ● | — | — | — | — |
 | `reseau.chauffeur.delete` | ● | ● | — | — | — | — | — | — | ● | — | ● | — | — | — | — |
-| `reseau.document.view` | ● | ● | ● | ◐ | — | — | — | — | ● | ○ | ● | — | — | ○ | ◐ |
+| `reseau.document.view` | ● | ● | ● | ◐ | — | — | — | — | ● | ○ | ● | — | — | ○ | — |
 | `reseau.document.upload` | ● | ● | ● | ◐ | — | — | — | — | ● | — | ● | — | — | — | — |
 | `reseau.document.delete` | ● | ● | — | — | — | — | — | — | ◐ | — | ◐ | — | — | — | — |
 | `reseau.document.manageRappel` | ● | ● | ● | — | — | — | — | — | ● | — | ● | — | — | — | — |
@@ -231,25 +233,29 @@ Colonnes : **DG** `compagnie_dg` · **ADM** `compagnie_admin` · **EXP** `exploi
 
 | Permission | DG | ADM | EXP | CGA | GUI | CCA | EMB | BAG | PRC | CPT | RH | COM | SAV | AUD | CHF |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
-| `voyage.trajet.view` | ● | ● | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ | — | ○ | ○ | ○ | ○ |
+| `voyage.trajet.view` | ● | ● | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ | — | ○ | ○ | ○ | — |
 | `voyage.trajet.create` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.trajet.update` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.trajet.delete` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.classe.manage` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.confort.manage` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
-| `voyage.voyage.view` | ● | ● | ● | ◐ | ◐ | ○ | ◐ | ◐ | ○ | ○ | — | ○ | ○ | ○ | ◐ |
+| `voyage.voyage.view` | ● | ● | ● | ◐ | ◐ | ○ | ◐ | ◐ | ○ | ○ | — | ○ | ○ | ○ | — |
 | `voyage.voyage.create` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.voyage.update` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.voyage.delete` | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.voyage.publish` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.tarif.update` | ● | ● | ◐ | — | — | — | — | — | — | — | — | — | — | — | — |
-| `voyage.instance.view` | ● | ● | ● | ◐ | ◐ | ○ | ◐ | ◐ | ○ | ○ | — | — | ○ | ○ | ◐ |
+| `voyage.instance.view` | ● | ● | ● | ◐ | ◐ | ○ | ◐ | ◐ | ○ | ○ | — | — | ○ | ○ | — |
 | `voyage.instance.generate` | ● | ● | ● | — | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.instance.update` | ● | ● | ● | ◐ | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.instance.assignVehicule` | ● | ● | ● | ◐ | — | — | — | — | ● | — | — | — | — | — | — |
 | `voyage.instance.assignChauffeur` | ● | ● | ● | ◐ | — | — | — | — | ● | — | — | — | — | — | — |
 | `voyage.instance.cancel` | ● | ● | ● | ◐ | — | — | — | — | — | — | — | — | — | — | — |
 | `voyage.instance.close` | ● | ● | ● | ◐ | — | — | ◐ | — | — | — | — | — | — | — | — |
+| `voyage.incident.view` | ● | ● | ● | ◐ | ◐ | — | ◐ | — | ○ | — | — | — | ○ | — | — |
+| `voyage.incident.manage` | ● | ● | ● | ◐ | — | — | — | — | — | — | — | — | — | — | — |
+| `voyage.affectation.view` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | ◐ |
+| `voyage.incident.report` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | ◐ |
 
 > `voyage.tarif.update` en `◐` pour `exploitation` : modification possible dans une
 > fourchette paramétrée (`compagnie_settings`), au-delà de quoi la validation DG est
@@ -340,6 +346,7 @@ Colonnes : **DG** `compagnie_dg` · **ADM** `compagnie_admin` · **EXP** `exploi
 | Permission | DG | ADM | EXP | CGA | GUI | CCA | EMB | BAG | PRC | CPT | RH | COM | SAV | AUD | CHF |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|
 | `finance.bilan.view` | ● | ● | ○ | — | — | ○ | — | — | — | ● | — | — | — | ● | — |
+| `finance.rentabilite.view` | ● | ● | — | — | — | — | — | — | — | ● | — | — | — | ● | — |
 | `finance.recette.view` | ● | ● | ○ | ◐ | — | ● | — | — | — | ● | — | — | — | ● | — |
 | `finance.recette.create` | — | — | — | — | — | ● | — | — | — | ● | — | — | — | — | — |
 | `finance.recette.update` | — | — | — | — | — | ◐ | — | — | — | ● | — | — | — | — | — |
@@ -509,6 +516,17 @@ contrôle de cohérence** : rien n'empêche d'affecter le même car à deux dép
 `voyage.ligne.suspend`, `voyage.exception.manage`, `voyage.instance.reaffecterLot`,
 `voyage.rentabilite.view`.
 
+**Réalisé en décembre 2026 : la rentabilité**, par car et par ligne, sous le nom
+`finance.rentabilite.view`. Elle est réservée à la direction, à la comptabilité et à l'audit.
+Règles de calcul (`RentabiliteService`) :
+
+- une recette compte le jour du départ, pas le jour de la vente ;
+- une ligne réunit l'aller et le retour, car un billet aller-retour est payé en une fois à l'aller ;
+- un frais rattaché à un départ va à sa ligne ; un frais du car seul se répartit entre ses départs
+  de la période, au prorata des kilomètres, ou à parts égales si une distance manque dans les trajets ;
+- le prix d'un colis se partage entre les cars qui l'ont transporté ;
+- les dépenses sans car (loyer, salaires) sont montrées à part.
+
 ### 6.3 `chef_caisse` — Chef de Caisse / Trésorier
 
 Le module `Caisse` gère l'ouverture et la fermeture d'une session, mais **s'arrête là où le
@@ -582,6 +600,18 @@ charge** — et ils sont aujourd'hui aveugles.
 `reseau.maintenance.create`, `reseau.maintenance.update`, `reseau.maintenance.planifier`,
 `reseau.carburant.view`, `reseau.carburant.create`, `reseau.parc.disponibilite.view`,
 `reseau.parc.cout.view`.
+
+**Réalisé en décembre 2026** : compteur kilométrique, carnet d'entretien, échéances au kilométrage ou
+à la date, pleins et consommation, alertes sur les papiers des cars et des chauffeurs, car en panne
+non affectable. Deux permissions suffisent, au lieu de la liste ci-dessus :
+
+| Permission | Ce qu'elle ouvre |
+|---|---|
+| `reseau.entretien.view` | Lire le carnet de chaque car et les échéances du parc |
+| `reseau.entretien.manage` | Planifier, enregistrer un passage au garage, un plein ou un péage ; recevoir les alertes |
+
+Un passage au garage payant crée lui-même sa dépense : elle n'est pas à ressaisir en comptabilité.
+La commande `parc:alerter` passe chaque matin à 7 h et prévient une fois par seuil (bientôt, dépassé).
 
 ### 6.5 `bagagiste` — Bagagiste / Agent Fret
 
@@ -751,6 +781,19 @@ téléphone.
 (partagée avec le chef de gare), `voyage.instance.declareArrivee`, `incident.create`,
 `reseau.carburant.create`, `reseau.document.view.own`.
 
+**Réalisé en décembre 2026 : option B**, en page web du panneau pensée pour le téléphone. Le compte porte le rôle
+`chauffeur` et se relie à la fiche du chauffeur (écran Chauffeurs, « Compte de connexion »).
+
+- `voyage.affectation.view` (`own`) : ses départs et la liste de ses passagers ;
+- `voyage.incident.report` (`own`) : signaler un retard, une panne ou un accident ;
+- `voyage.incident.view` : être prévenu et suivre les incidents de sa gare ;
+- `voyage.incident.manage` : écrire aux voyageurs et clore l'incident.
+
+Un retard ou une panne prévient les voyageurs aussitôt. Un accident ne prévient que la gare, qui choisit ses mots.
+Le rôle n'ouvre plus les écrans généraux (départs, documents, véhicules) : ils montraient
+les recettes et les documents de toute la compagnie. Les heures réelles, le kilométrage au départ
+et la géolocalisation restent à faire.
+
 ### 6.10 Chantiers transverses — ce qui débloque plusieurs rôles à la fois
 
 Cinq objets de données reviennent dans plusieurs fiches. Les livrer tôt sert quatre à six
@@ -774,13 +817,13 @@ rôles d'un coup ; les livrer tard rend chaque fiche incomplète.
 | **P1** | Manifeste imprimable + registre des départs réels | chef_gare, exploitation, chauffeur | Faible |
 | **P2** | Module bagages (les paramètres existent déjà) | bagagiste, chef_caisse | Moyen |
 | **P2** | Détection des conflits d'affectation + alerte de sur-capacité | exploitation | Faible |
-| **P2** | Carnet d'entretien + échéancier des pièces véhicule | chef_parc | Moyen |
+| **Fait** | Carnet d'entretien + échéancier des pièces véhicule | chef_parc | Moyen |
 | **P2** | Annonces de service ciblées (les canaux existent déjà) | communication, service_client | Faible |
 | **P2** | Réclamations + workflow de remboursement | service_client, comptable | Moyen |
 | **P3** | Suivi carburant + coût au kilomètre | chef_parc, DG | Moyen |
 | **P3** | Fret / messagerie de colis | bagagiste | Élevé |
 | **P3** | Liste d'attente, yield management, prévision d'encaisse | exploitation, chef_caisse | Élevé |
-| **P3** | Compte chauffeur (option B) | chauffeur | Moyen |
+| **Fait** | Compte chauffeur (option B) | chauffeur | Moyen |
 
 Quatre chantiers P1 à effort faible ou moyen ouvrent six rôles sur quinze, et trois d'entre
 eux ne demandent aucune nouvelle table métier. Deux chantiers P2 — bagages et annonces —
@@ -987,7 +1030,7 @@ l'avoir mesuré, c'est arrêter des guichets en production.
    cloisonnement compagnie en première version ? Une compagnie mono-agence ne la nécessite
    pas ; TCV, STAF ou Rakieta, oui.
 3. **Rôle `chauffeur`** — compte applicatif nominatif, ou simple fiche de personnel sans
-   accès ? Le modèle `Chauffer` est aujourd'hui une fiche, pas un compte.
+   accès ? **Tranché en décembre 2026** : compte nominatif facultatif, relié à la fiche (§ 6.9).
 4. **Plafonds paramétrables** — les `◐` adossés à un seuil (`voyage.tarif.update`,
    `crm.fidelite.adjust`, `finance.depense.create`) supposent de nouvelles clés dans
    `compagnie_settings`. À cadrer avec `CompagnieSettingKey`.

@@ -72,6 +72,8 @@ class PermissionCatalogue
             ['name' => 'reseau.vehicule.update', 'domaine' => 'reseau', 'label' => 'Modifier un véhicule', 'scope' => 'compagnie'],
             ['name' => 'reseau.vehicule.delete', 'domaine' => 'reseau', 'label' => 'Supprimer un véhicule', 'scope' => 'compagnie'],
             ['name' => 'reseau.vehicule.setStatut', 'domaine' => 'reseau', 'label' => 'Changer le statut d\'un véhicule', 'scope' => 'compagnie'],
+            ['name' => 'reseau.entretien.view', 'domaine' => 'reseau', 'label' => 'Consulter le carnet d\'entretien des cars', 'scope' => 'compagnie'],
+            ['name' => 'reseau.entretien.manage', 'domaine' => 'reseau', 'label' => 'Planifier les entretiens et enregistrer les passages au garage', 'scope' => 'compagnie'],
             ['name' => 'reseau.chauffeur.view', 'domaine' => 'reseau', 'label' => 'Consulter les chauffeurs', 'scope' => 'compagnie'],
             ['name' => 'reseau.chauffeur.create', 'domaine' => 'reseau', 'label' => 'Ajouter un chauffeur', 'scope' => 'compagnie'],
             ['name' => 'reseau.chauffeur.update', 'domaine' => 'reseau', 'label' => 'Modifier un chauffeur', 'scope' => 'compagnie'],
@@ -101,6 +103,10 @@ class PermissionCatalogue
             ['name' => 'voyage.instance.assignChauffeur', 'domaine' => 'voyage', 'label' => 'Affecter un chauffeur à un départ', 'scope' => 'compagnie'],
             ['name' => 'voyage.instance.cancel', 'domaine' => 'voyage', 'label' => 'Annuler un départ', 'scope' => 'compagnie'],
             ['name' => 'voyage.instance.close', 'domaine' => 'voyage', 'label' => 'Clôturer un départ', 'scope' => 'compagnie'],
+            ['name' => 'voyage.affectation.view', 'domaine' => 'voyage', 'label' => 'Consulter ses propres départs (chauffeur)', 'scope' => 'compagnie'],
+            ['name' => 'voyage.incident.report', 'domaine' => 'voyage', 'label' => 'Signaler une panne ou un retard sur ses départs (chauffeur)', 'scope' => 'compagnie'],
+            ['name' => 'voyage.incident.view', 'domaine' => 'voyage', 'label' => 'Consulter les incidents en route et en être prévenu', 'scope' => 'compagnie'],
+            ['name' => 'voyage.incident.manage', 'domaine' => 'voyage', 'label' => 'Suivre un incident en route et écrire aux voyageurs', 'scope' => 'compagnie'],
 
             // ── guichet ───────────────────────────────────────────────────────
             ['name' => 'guichet.ticket.view.gare', 'domaine' => 'guichet', 'label' => 'Consulter les tickets de sa gare', 'scope' => 'compagnie'],
@@ -168,6 +174,7 @@ class PermissionCatalogue
 
             // ── finance ───────────────────────────────────────────────────────
             ['name' => 'finance.bilan.view', 'domaine' => 'finance', 'label' => 'Consulter le bilan financier', 'scope' => 'compagnie'],
+            ['name' => 'finance.rentabilite.view', 'domaine' => 'finance', 'label' => 'Consulter la rentabilité par car et par ligne', 'scope' => 'compagnie'],
             ['name' => 'finance.recette.view', 'domaine' => 'finance', 'label' => 'Consulter les recettes', 'scope' => 'compagnie'],
             ['name' => 'finance.recette.create', 'domaine' => 'finance', 'label' => 'Enregistrer une recette', 'scope' => 'compagnie'],
             ['name' => 'finance.recette.update', 'domaine' => 'finance', 'label' => 'Modifier une recette', 'scope' => 'compagnie'],

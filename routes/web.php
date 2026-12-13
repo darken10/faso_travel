@@ -197,6 +197,11 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     Route::get('/previsions', \App\Livewire\Compagnie\Voyage\PrevisionRemplissage::class)->name('previsions')->middleware('can.rbac:voyage.instance.view');
     Route::get('/instances/{instanceId}', \App\Livewire\Compagnie\Voyage\VoyageInstanceShow::class)->name('instances.show')->middleware('can.rbac:voyage.instance.view');
 
+    // ─── Espace chauffeur et incidents en route ───────────────────────────
+    Route::get('/mes-departs', \App\Livewire\Compagnie\Chauffeur\MesDeparts::class)->name('mes-departs')->middleware('can.rbac:voyage.affectation.view');
+    Route::get('/mes-departs/{depart}', \App\Livewire\Compagnie\Chauffeur\MonDepart::class)->whereUuid('depart')->name('mes-departs.show')->middleware('can.rbac:voyage.affectation.view');
+    Route::get('/incidents', \App\Livewire\Compagnie\Parc\IncidentManager::class)->name('incidents')->middleware('can.rbac:voyage.incident.view');
+
     // ─── Guichet ──────────────────────────────────────────────────────────
     Route::get('/vente-ticket', \App\Livewire\Compagnie\Ticket\VenteTicket::class)->name('vente-ticket')->middleware('can.rbac:guichet.ticket.sell');
     Route::get('/tickets', \App\Livewire\Compagnie\Ticket\TicketManager::class)->name('tickets')->middleware('can.rbac:guichet.ticket.view.gare');
@@ -256,6 +261,7 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     Route::get('/gares', \App\Livewire\Compagnie\Compagnie\GareManager::class)->name('gares')->middleware('can.rbac:reseau.gare.view');
     Route::get('/cares', \App\Livewire\Compagnie\Compagnie\CareManager::class)->name('cares')->middleware('can.rbac:reseau.vehicule.view');
     Route::get('/cares/{careId}', \App\Livewire\Compagnie\Compagnie\CareShow::class)->name('cares.show')->middleware('can.rbac:reseau.vehicule.view');
+    Route::get('/entretien', \App\Livewire\Compagnie\Parc\EntretienManager::class)->name('entretien')->middleware('can.rbac:reseau.entretien.view');
     Route::get('/chauffeurs', \App\Livewire\Compagnie\Compagnie\ChauffeurManager::class)->name('chauffeurs')->middleware('can.rbac:reseau.chauffeur.view');
     Route::get('/chauffeurs/{chauffeurId}', \App\Livewire\Compagnie\Compagnie\ChauffeurShow::class)->name('chauffeurs.show')->middleware('can.rbac:reseau.chauffeur.view');
     Route::get('/users', \App\Livewire\Compagnie\Compagnie\UserManager::class)->name('users')->middleware('can.rbac:compagnie.user.view');
@@ -273,6 +279,7 @@ Route::domain('compagnie.'.$domain)->name('panel.compagnie.')->middleware(['auth
     // ─── Comptabilité ─────────────────────────────────────────────────────
     Route::get('/rapports', \App\Livewire\Compagnie\Rapport\RapportManager::class)->name('rapports')->middleware('can.rbac:finance.rapport.view');
     Route::get('/bilan', \App\Livewire\Compagnie\Finance\BilanFinancier::class)->name('bilan')->middleware('can.rbac:finance.bilan.view');
+    Route::get('/rentabilite', \App\Livewire\Compagnie\Finance\Rentabilite::class)->name('rentabilite')->middleware('can.rbac:finance.rentabilite.view');
     Route::get('/depenses', \App\Livewire\Compagnie\Finance\DepenseManager::class)->name('depenses')->middleware('can.rbac:finance.depense.view');
     Route::get('/recettes', \App\Livewire\Compagnie\Finance\RecetteManager::class)->name('recettes')->middleware('can.rbac:finance.recette.view');
     Route::get('/categories', \App\Livewire\Compagnie\Finance\CategorieManager::class)->name('categories')->middleware('can.rbac:finance.categorie.manage');

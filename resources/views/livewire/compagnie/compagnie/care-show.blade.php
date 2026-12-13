@@ -24,6 +24,10 @@
         </div>
     </div>
 
+    @if(auth()->user()->peutOuObserve('reseau.entretien.view'))
+        <livewire:compagnie.parc.carnet-entretien :care-id="$care->id" />
+    @endif
+
     {{-- Affectations à venir --}}
     <div class="bg-white border border-gray-200 rounded-xl overflow-hidden">
         <div class="px-5 py-3 border-b border-gray-100">
@@ -61,8 +65,8 @@
         <h2 class="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-4">Documents ({{ $care->documents->count() }})</h2>
         @forelse ($care->documents as $doc)
             <div class="flex items-center justify-between py-2 border-b border-gray-50 last:border-0 text-sm">
-                <span class="text-gray-800">{{ $doc->name ?? $doc->type ?? 'Document' }}</span>
-                <span class="text-xs text-gray-400">{{ $doc->created_at?->format('d/m/Y') }}</span>
+                <span class="text-gray-800">{{ $doc->titre }}</span>
+                <span class="text-xs text-gray-400">{{ $doc->has_expiration && $doc->date_expiration ? 'valable jusqu\'au '.$doc->date_expiration->format('d/m/Y') : 'ajouté le '.$doc->created_at?->format('d/m/Y') }}</span>
             </div>
         @empty
             <p class="text-sm text-gray-400 py-4 text-center">Aucun document.</p>
